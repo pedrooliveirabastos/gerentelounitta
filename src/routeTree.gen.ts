@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppPerfilRouteImport } from './routes/_app.perfil'
 import { Route as AppFinancasRouteImport } from './routes/_app.financas'
 import { Route as AppDashboardRouteImport } from './routes/_app.dashboard'
 import { Route as AppCalendarioRouteImport } from './routes/_app.calendario'
@@ -34,6 +35,11 @@ const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppPerfilRoute = AppPerfilRouteImport.update({
+  id: '/perfil',
+  path: '/perfil',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppFinancasRoute = AppFinancasRouteImport.update({
   id: '/financas',
@@ -82,6 +88,7 @@ export interface FileRoutesByFullPath {
   '/calendario': typeof AppCalendarioRoute
   '/dashboard': typeof AppDashboardRoute
   '/financas': typeof AppFinancasRoute
+  '/perfil': typeof AppPerfilRoute
   '/clientes/$id': typeof AppClientesIdRoute
   '/pedidos/$id': typeof AppPedidosIdRoute
   '/pedidos/novo': typeof AppPedidosNovoRoute
@@ -94,6 +101,7 @@ export interface FileRoutesByTo {
   '/calendario': typeof AppCalendarioRoute
   '/dashboard': typeof AppDashboardRoute
   '/financas': typeof AppFinancasRoute
+  '/perfil': typeof AppPerfilRoute
   '/clientes/$id': typeof AppClientesIdRoute
   '/pedidos/$id': typeof AppPedidosIdRoute
   '/pedidos/novo': typeof AppPedidosNovoRoute
@@ -108,6 +116,7 @@ export interface FileRoutesById {
   '/_app/calendario': typeof AppCalendarioRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/financas': typeof AppFinancasRoute
+  '/_app/perfil': typeof AppPerfilRoute
   '/_app/clientes/$id': typeof AppClientesIdRoute
   '/_app/pedidos/$id': typeof AppPedidosIdRoute
   '/_app/pedidos/novo': typeof AppPedidosNovoRoute
@@ -122,6 +131,7 @@ export interface FileRouteTypes {
     | '/calendario'
     | '/dashboard'
     | '/financas'
+    | '/perfil'
     | '/clientes/$id'
     | '/pedidos/$id'
     | '/pedidos/novo'
@@ -134,6 +144,7 @@ export interface FileRouteTypes {
     | '/calendario'
     | '/dashboard'
     | '/financas'
+    | '/perfil'
     | '/clientes/$id'
     | '/pedidos/$id'
     | '/pedidos/novo'
@@ -147,6 +158,7 @@ export interface FileRouteTypes {
     | '/_app/calendario'
     | '/_app/dashboard'
     | '/_app/financas'
+    | '/_app/perfil'
     | '/_app/clientes/$id'
     | '/_app/pedidos/$id'
     | '/_app/pedidos/novo'
@@ -182,6 +194,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/perfil': {
+      id: '/_app/perfil'
+      path: '/perfil'
+      fullPath: '/perfil'
+      preLoaderRoute: typeof AppPerfilRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/financas': {
       id: '/_app/financas'
@@ -246,6 +265,7 @@ interface AppRouteChildren {
   AppCalendarioRoute: typeof AppCalendarioRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppFinancasRoute: typeof AppFinancasRoute
+  AppPerfilRoute: typeof AppPerfilRoute
   AppClientesIdRoute: typeof AppClientesIdRoute
   AppPedidosIdRoute: typeof AppPedidosIdRoute
   AppPedidosNovoRoute: typeof AppPedidosNovoRoute
@@ -257,6 +277,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppCalendarioRoute: AppCalendarioRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppFinancasRoute: AppFinancasRoute,
+  AppPerfilRoute: AppPerfilRoute,
   AppClientesIdRoute: AppClientesIdRoute,
   AppPedidosIdRoute: AppPedidosIdRoute,
   AppPedidosNovoRoute: AppPedidosNovoRoute,
