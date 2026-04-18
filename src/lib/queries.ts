@@ -231,3 +231,35 @@ export function useTransacoes() {
     },
   });
 }
+
+export function useUpsertTransacao() {
+  const qc = useQueryClient();
+  const { user } = useAuth();
+  return useMutation({
+    mutationFn: async (input: Partial<Transacao> & { tipo: "entrada" | "saida"; valor: number }) => {
+      if (!user) throw new Error("Não autenticado");
+      const payload = { ...input, user_id: user.id };
+      const { data, error } = input.id
+        ? await supabase.from("transacoes").update(payload).eq("id", input.id).select().single()
+        : await supabase.from("transacoes").insert(payload).select().single();
+      if (error) throw error;
+      return data as Transacao;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["transacoes"] });
+    },
+  });
+}
+
+export function useDeleteTransacao() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("transacoes").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["transacoes"] });
+    },
+  });
+}

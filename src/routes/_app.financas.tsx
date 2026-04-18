@@ -1,18 +1,390 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { Plus, TrendingUp, TrendingDown, Wallet, Trash2 } from "lucide-react";
+import { usePedidos, useTransacoes, useUpsertTransacao, useDeleteTransacao } from "@/lib/queries";
+import { brl, toISODate } from "@/lib/format";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/_app/financas")({
   head: () => ({ meta: [{ title: "Finanças · Lounitta" }] }),
-  component: () => (
-    <div className="space-y-6">
-      <header>
-        <p className="label-mono">Em breve</p>
-        <h1 className="font-display text-4xl mt-2">Finanças</h1>
+  component: FinancasPage,
+});
+
+const MESES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+
+function FinancasPage() {
+  const { data: pedidos = [] } = usePedidos();
+  const { data: transacoes = [], isLoading } = useTransacoes();
+  const [periodo, setPeriodo] = useState<"mes" | "ano" | "tudo">("mes");
+  const [cursor] = useState(() => new Date());
+
+  const { recebido, despesas, lucro, custoProducao, aReceber, monthlyChart, lista } = useMemo(() => {
+    const year = cursor.getFullYear();
+    const month = cursor.getMonth();
+    const ms = toISODate(new Date(year, month, 1));
+    const me = toISODate(new Date(year, month + 1, 0));
+    const ys = `${year}-01-01`;
+    const ye = `${year}-12-31`;
+
+    const inRange = (data: string) => {
+      if (periodo === "mes") return data >= ms && data <= me;
+      if (periodo === "ano") return data >= ys && data <= ye;
+      return true;
+    };
+
+    const ativos = pedidos.filter((p) => p.status !== "cancelado");
+    const pedidosNoPeriodo = ativos.filter((p) => inRange(p.data_entrega));
+
+    const recebido = ativos
+      .filter((p) => inRange(p.data_entrega))
+      .reduce((s, p) => s + Number(p.valor_recebido), 0);
+
+    const custoProducao = pedidosNoPeriodo.reduce((s, p) => s + Number(p.valor_custo), 0);
+
+    const despesasManuais = transacoes
+      .filter((t) => t.tipo === "saida" && inRange(t.data))
+      .reduce((s, t) => s + Number(t.valor), 0);
+
+    const entradasExtras = transacoes
+      .filter((t) => t.tipo === "entrada" && inRange(t.data))
+      .reduce((s, t) => s + Number(t.valor), 0);
+
+    const despesas = custoProducao + despesasManuais;
+    const lucro = recebido + entradasExtras - despesas;
+
+    const aReceber = ativos.reduce(
+      (s, p) => s + Math.max(0, Number(p.valor_total) - Number(p.valor_recebido)),
+      0,
+    );
+
+    // Gráfico mensal (últimos 12 meses)
+    const monthlyChart = Array.from({ length: 12 }, (_, i) => {
+      const d = new Date(year, i, 1);
+      const ms2 = toISODate(d);
+      const me2 = toISODate(new Date(year, i + 1, 0));
+      const inM = (data: string) => data >= ms2 && data <= me2;
+      const r = ativos.filter((p) => inM(p.data_entrega)).reduce((s, p) => s + Number(p.valor_recebido), 0)
+        + transacoes.filter((t) => t.tipo === "entrada" && inM(t.data)).reduce((s, t) => s + Number(t.valor), 0);
+      const d2 = ativos.filter((p) => inM(p.data_entrega)).reduce((s, p) => s + Number(p.valor_custo), 0)
+        + transacoes.filter((t) => t.tipo === "saida" && inM(t.data)).reduce((s, t) => s + Number(t.valor), 0);
+      return { mes: MESES[i], receita: r, despesa: d2 };
+    });
+
+    const lista = transacoes.filter((t) => inRange(t.data));
+
+    return { recebido, despesas, lucro, custoProducao, aReceber, monthlyChart, lista };
+  }, [pedidos, transacoes, periodo, cursor]);
+
+  return (
+    <div className="space-y-10">
+      <header className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+        <div>
+          <p className="label-mono">Números</p>
+          <h1 className="font-display text-4xl md:text-5xl mt-2">Finanças</h1>
+          <p className="mt-3 font-serif text-lg italic text-muted-foreground">
+            Receita, despesa e lucro com clareza.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1 surface-card p-1">
+            {(["mes", "ano", "tudo"] as const).map((p) => (
+              <button
+                key={p}
+                onClick={() => setPeriodo(p)}
+                className={`px-3 py-1.5 font-mono text-[0.65rem] uppercase tracking-wider transition-colors ${
+                  periodo === p ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {p === "mes" ? "Mês" : p === "ano" ? "Ano" : "Tudo"}
+              </button>
+            ))}
+          </div>
+          <NovaTransacaoDialog />
+        </div>
       </header>
-      <div className="surface-card p-10 text-center">
-        <p className="font-serif italic text-lg text-muted-foreground">
-          Resumo financeiro, gráficos e transações na próxima etapa.
-        </p>
+
+      {/* Cards */}
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          icon={<TrendingUp className="h-4 w-4" strokeWidth={1.5} />}
+          label="Receita"
+          value={brl(recebido)}
+          tone="positive"
+        />
+        <StatCard
+          icon={<TrendingDown className="h-4 w-4" strokeWidth={1.5} />}
+          label="Despesa"
+          value={brl(despesas)}
+          hint={`Produção: ${brl(custoProducao)}`}
+        />
+        <StatCard
+          icon={<Wallet className="h-4 w-4" strokeWidth={1.5} />}
+          label="Lucro"
+          value={brl(lucro)}
+          tone={lucro >= 0 ? "positive" : "negative"}
+        />
+        <StatCard
+          icon={<Wallet className="h-4 w-4" strokeWidth={1.5} />}
+          label="A receber"
+          value={brl(aReceber)}
+          hint="Pendente em pedidos"
+        />
+      </section>
+
+      {/* Chart mensal */}
+      <section>
+        <div className="flex items-baseline justify-between mb-4">
+          <h2 className="font-display text-2xl">Por mês — {cursor.getFullYear()}</h2>
+          <p className="label-mono">Receita vs Despesa</p>
+        </div>
+        <MonthlyChart data={monthlyChart} />
+      </section>
+
+      {/* Transações manuais */}
+      <section>
+        <div className="flex items-baseline justify-between mb-4">
+          <h2 className="font-display text-2xl">Lançamentos manuais</h2>
+          <p className="label-mono">{lista.length} no período</p>
+        </div>
+
+        {isLoading ? (
+          <p className="font-serif italic text-muted-foreground">carregando…</p>
+        ) : lista.length === 0 ? (
+          <div className="surface-card p-10 text-center">
+            <p className="label-mono">vazio</p>
+            <h3 className="mt-3 font-display text-2xl">Sem lançamentos manuais</h3>
+            <p className="mt-2 font-serif text-base text-muted-foreground">
+              Adicione despesas (insumos, taxas) ou entradas extras.
+            </p>
+          </div>
+        ) : (
+          <ul className="surface-card divide-y divide-border">
+            {lista.map((t) => (
+              <TransacaoItem key={t.id} transacao={t} />
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function StatCard({
+  icon, label, value, hint, tone,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  hint?: string;
+  tone?: "positive" | "negative";
+}) {
+  return (
+    <div className="surface-card p-5">
+      <div className="flex items-center gap-2 text-muted-foreground">
+        {icon}
+        <span className="label-mono">{label}</span>
+      </div>
+      <p className={`mt-3 font-display text-2xl leading-tight ${
+        tone === "positive" ? "text-foreground" : tone === "negative" ? "text-destructive" : ""
+      }`}>
+        {value}
+      </p>
+      {hint && <p className="mt-1 font-serif text-sm text-muted-foreground truncate">{hint}</p>}
+    </div>
+  );
+}
+
+function MonthlyChart({ data }: { data: { mes: string; receita: number; despesa: number }[] }) {
+  const max = Math.max(1, ...data.flatMap((d) => [d.receita, d.despesa]));
+  return (
+    <div className="surface-card p-6">
+      <div className="flex items-end justify-between gap-2 h-48">
+        {data.map((d) => (
+          <div key={d.mes} className="flex-1 flex flex-col items-center gap-1.5 h-full">
+            <div className="flex-1 w-full flex items-end justify-center gap-0.5">
+              <div
+                className="w-1/2 bg-foreground transition-all"
+                style={{ height: `${(d.receita / max) * 100}%` }}
+                title={`Receita: ${brl(d.receita)}`}
+              />
+              <div
+                className="w-1/2 bg-muted-foreground/40 transition-all"
+                style={{ height: `${(d.despesa / max) * 100}%` }}
+                title={`Despesa: ${brl(d.despesa)}`}
+              />
+            </div>
+            <span className="font-mono text-[0.6rem] uppercase tracking-wider text-muted-foreground">
+              {d.mes}
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="flex items-center justify-center gap-6 mt-4 pt-4 border-t border-border">
+        <div className="flex items-center gap-2">
+          <span className="w-3 h-3 bg-foreground" />
+          <span className="font-mono text-[0.65rem] uppercase tracking-wider text-muted-foreground">Receita</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="w-3 h-3 bg-muted-foreground/40" />
+          <span className="font-mono text-[0.65rem] uppercase tracking-wider text-muted-foreground">Despesa</span>
+        </div>
       </div>
     </div>
-  ),
-});
+  );
+}
+
+function TransacaoItem({ transacao }: { transacao: ReturnType<typeof useTransacoes>["data"] extends (infer U)[] | undefined ? U : never }) {
+  const del = useDeleteTransacao();
+  const isEntrada = transacao.tipo === "entrada";
+
+  const handleDelete = async () => {
+    if (!confirm("Excluir este lançamento?")) return;
+    try {
+      await del.mutateAsync(transacao.id);
+      toast.success("Lançamento excluído");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Erro ao excluir");
+    }
+  };
+
+  return (
+    <li className="flex items-center justify-between gap-4 px-5 py-4">
+      <div className="min-w-0">
+        <p className="font-display text-lg truncate">
+          {transacao.descricao || (isEntrada ? "Entrada" : "Despesa")}
+        </p>
+        <p className="font-mono text-[0.65rem] uppercase tracking-wider text-muted-foreground mt-0.5">
+          {transacao.categoria || "—"} · {new Date(transacao.data + "T00:00:00").toLocaleDateString("pt-BR")}
+        </p>
+      </div>
+      <div className="flex items-center gap-3 shrink-0">
+        <p className={`font-display text-lg ${isEntrada ? "text-foreground" : "text-destructive"}`}>
+          {isEntrada ? "+" : "−"} {brl(transacao.valor)}
+        </p>
+        <button
+          onClick={handleDelete}
+          className="text-muted-foreground hover:text-destructive transition-colors p-1"
+          aria-label="Excluir"
+        >
+          <Trash2 className="h-4 w-4" strokeWidth={1.5} />
+        </button>
+      </div>
+    </li>
+  );
+}
+
+function NovaTransacaoDialog() {
+  const [open, setOpen] = useState(false);
+  const [tipo, setTipo] = useState<"entrada" | "saida">("saida");
+  const [valor, setValor] = useState("");
+  const [descricao, setDescricao] = useState("");
+  const [categoria, setCategoria] = useState("");
+  const [data, setData] = useState(toISODate(new Date()));
+  const upsert = useUpsertTransacao();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const v = Number(valor);
+    if (!Number.isFinite(v) || v <= 0) {
+      toast.error("Informe um valor válido");
+      return;
+    }
+    try {
+      await upsert.mutateAsync({
+        tipo,
+        valor: v,
+        descricao: descricao || null,
+        categoria: categoria || null,
+        data,
+      });
+      toast.success("Lançamento adicionado");
+      setOpen(false);
+      setValor(""); setDescricao(""); setCategoria("");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Erro ao salvar");
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button className="bg-primary text-primary-foreground hover:bg-primary/90 font-mono text-xs uppercase tracking-[0.18em]">
+          <Plus className="h-3.5 w-3.5 mr-2" strokeWidth={2} />
+          Lançamento
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle className="font-display text-2xl">Novo lançamento</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label className="label-mono">Tipo</Label>
+              <Select value={tipo} onValueChange={(v) => setTipo(v as "entrada" | "saida")}>
+                <SelectTrigger className="mt-1.5"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="saida">Despesa</SelectItem>
+                  <SelectItem value="entrada">Entrada</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="label-mono">Valor (R$)</Label>
+              <Input
+                type="number"
+                step="0.01"
+                min="0"
+                value={valor}
+                onChange={(e) => setValor(e.target.value)}
+                className="mt-1.5"
+                required
+              />
+            </div>
+          </div>
+          <div>
+            <Label className="label-mono">Data</Label>
+            <Input
+              type="date"
+              value={data}
+              onChange={(e) => setData(e.target.value)}
+              className="mt-1.5"
+              required
+            />
+          </div>
+          <div>
+            <Label className="label-mono">Categoria</Label>
+            <Input
+              value={categoria}
+              onChange={(e) => setCategoria(e.target.value)}
+              placeholder="ex.: Insumos, Embalagens, Taxa…"
+              className="mt-1.5"
+            />
+          </div>
+          <div>
+            <Label className="label-mono">Descrição</Label>
+            <Textarea
+              value={descricao}
+              onChange={(e) => setDescricao(e.target.value)}
+              rows={2}
+              className="mt-1.5"
+            />
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancelar</Button>
+            <Button type="submit" disabled={upsert.isPending}>
+              {upsert.isPending ? "Salvando…" : "Salvar"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
