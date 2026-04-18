@@ -407,3 +407,41 @@ function YearView({
     </div>
   );
 }
+
+// ============ DELIVERED CHECK ============
+function DeliveredCheck({ pedido, compact = false }: { pedido: Pedido; compact?: boolean }) {
+  const setStatus = useSetPedidoStatus();
+  const entregue = pedido.status === "entregue";
+
+  const handleClick = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const next = entregue ? "novo" : "entregue";
+    try {
+      await setStatus.mutateAsync({ id: pedido.id, status: next });
+      toast.success(entregue ? "Marcado como pendente" : "Pedido entregue");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Erro ao atualizar");
+    }
+  };
+
+  const size = compact ? "h-5 w-5" : "h-6 w-6";
+  const icon = compact ? "h-3 w-3" : "h-3.5 w-3.5";
+
+  return (
+    <button
+      type="button"
+      onClick={handleClick}
+      disabled={setStatus.isPending}
+      aria-label={entregue ? "Desmarcar entregue" : "Marcar como entregue"}
+      title={entregue ? "Desmarcar entregue" : "Marcar como entregue"}
+      className={`shrink-0 ${size} flex items-center justify-center border transition-colors ${
+        entregue
+          ? "bg-foreground border-foreground text-background"
+          : "border-border bg-background text-transparent hover:border-foreground hover:text-muted-foreground"
+      } disabled:opacity-50`}
+    >
+      <Check className={icon} strokeWidth={2.5} />
+    </button>
+  );
+}
