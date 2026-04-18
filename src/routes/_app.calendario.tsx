@@ -250,16 +250,25 @@ function MonthView({ cursor, byDate }: { cursor: Date; byDate: Map<string, Pedid
                 )}
               </div>
               <div className="space-y-1">
-                {items.slice(0, 3).map((p) => (
-                  <Link
-                    key={p.id}
-                    to="/pedidos/$id"
-                    params={{ id: p.id }}
-                    className="block truncate font-serif text-[0.7rem] leading-tight px-1.5 py-0.5 bg-secondary hover:bg-foreground hover:text-background transition-colors"
-                  >
-                    {p.hora_entrega ? `${p.hora_entrega.slice(0, 5)} ` : ""}{p.nome_produto}
-                  </Link>
-                ))}
+                {items.slice(0, 3).map((p) => {
+                  const entregue = p.status === "entregue";
+                  return (
+                    <div key={p.id} className="flex items-stretch gap-1 group/item">
+                      <Link
+                        to="/pedidos/$id"
+                        params={{ id: p.id }}
+                        className={`flex-1 block truncate font-serif text-[0.7rem] leading-tight px-1.5 py-0.5 transition-colors ${
+                          entregue
+                            ? "bg-secondary/40 text-muted-foreground line-through"
+                            : "bg-secondary hover:bg-foreground hover:text-background"
+                        }`}
+                      >
+                        {p.hora_entrega ? `${p.hora_entrega.slice(0, 5)} ` : ""}{p.nome_produto}
+                      </Link>
+                      <DeliveredCheck pedido={p} compact />
+                    </div>
+                  );
+                })}
                 {items.length > 3 && (
                   <p className="font-mono text-[0.6rem] text-muted-foreground px-1.5">
                     +{items.length - 3}
