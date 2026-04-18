@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CurrencyInput } from "@/components/CurrencyInput";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_app/financas")({
@@ -283,7 +284,7 @@ function TransacaoItem({ transacao }: { transacao: ReturnType<typeof useTransaco
 function NovaTransacaoDialog() {
   const [open, setOpen] = useState(false);
   const [tipo, setTipo] = useState<"entrada" | "saida">("saida");
-  const [valor, setValor] = useState("");
+  const [valor, setValor] = useState<number>(0);
   const [descricao, setDescricao] = useState("");
   const [categoria, setCategoria] = useState("");
   const [data, setData] = useState(toISODate(new Date()));
@@ -291,22 +292,21 @@ function NovaTransacaoDialog() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const v = Number(valor);
-    if (!Number.isFinite(v) || v <= 0) {
+    if (!Number.isFinite(valor) || valor <= 0) {
       toast.error("Informe um valor válido");
       return;
     }
     try {
       await upsert.mutateAsync({
         tipo,
-        valor: v,
+        valor,
         descricao: descricao || null,
         categoria: categoria || null,
         data,
       });
       toast.success("Lançamento adicionado");
       setOpen(false);
-      setValor(""); setDescricao(""); setCategoria("");
+      setValor(0); setDescricao(""); setCategoria("");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Erro ao salvar");
     }
@@ -337,13 +337,10 @@ function NovaTransacaoDialog() {
               </Select>
             </div>
             <div>
-              <Label className="label-mono">Valor (R$)</Label>
-              <Input
-                type="number"
-                step="0.01"
-                min="0"
+              <Label className="label-mono">Valor</Label>
+              <CurrencyInput
                 value={valor}
-                onChange={(e) => setValor(e.target.value)}
+                onChange={setValor}
                 className="mt-1.5"
                 required
               />
