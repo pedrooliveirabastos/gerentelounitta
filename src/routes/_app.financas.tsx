@@ -284,7 +284,7 @@ function TransacaoItem({ transacao }: { transacao: ReturnType<typeof useTransaco
 function NovaTransacaoDialog() {
   const [open, setOpen] = useState(false);
   const [tipo, setTipo] = useState<"entrada" | "saida">("saida");
-  const [valor, setValor] = useState("");
+  const [valor, setValor] = useState<number>(0);
   const [descricao, setDescricao] = useState("");
   const [categoria, setCategoria] = useState("");
   const [data, setData] = useState(toISODate(new Date()));
@@ -292,22 +292,21 @@ function NovaTransacaoDialog() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const v = Number(valor);
-    if (!Number.isFinite(v) || v <= 0) {
+    if (!Number.isFinite(valor) || valor <= 0) {
       toast.error("Informe um valor válido");
       return;
     }
     try {
       await upsert.mutateAsync({
         tipo,
-        valor: v,
+        valor,
         descricao: descricao || null,
         categoria: categoria || null,
         data,
       });
       toast.success("Lançamento adicionado");
       setOpen(false);
-      setValor(""); setDescricao(""); setCategoria("");
+      setValor(0); setDescricao(""); setCategoria("");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Erro ao salvar");
     }
