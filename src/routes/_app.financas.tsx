@@ -337,13 +337,10 @@ function NovaTransacaoDialog() {
               </Select>
             </div>
             <div>
-              <Label className="label-mono">Valor (R$)</Label>
-              <Input
-                type="number"
-                step="0.01"
-                min="0"
+              <Label className="label-mono">Valor</Label>
+              <CurrencyInput
                 value={valor}
-                onChange={(e) => setValor(e.target.value)}
+                onChange={setValor}
                 className="mt-1.5"
                 required
               />
