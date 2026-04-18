@@ -47,3 +47,24 @@ export const endOfMonth = (d = new Date()) => {
 };
 
 export const toISODate = (d: Date) => d.toISOString().slice(0, 10);
+
+/** Formata centavos (number inteiro) como "1.234,56" — sem prefixo R$. */
+export const formatCentsBR = (cents: number): string => {
+  const n = Math.max(0, Math.round(cents));
+  const intPart = Math.floor(n / 100).toString();
+  const dec = (n % 100).toString().padStart(2, "0");
+  const withThousands = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `${withThousands},${dec}`;
+};
+
+/** Extrai apenas dígitos de uma string e devolve em centavos. */
+export const parseCurrencyToCents = (raw: string): number => {
+  const digits = raw.replace(/\D/g, "");
+  return digits ? parseInt(digits, 10) : 0;
+};
+
+/** Converte centavos → reais (number com 2 casas). */
+export const centsToReais = (cents: number): number => Math.round(cents) / 100;
+
+/** Converte reais (number) → centavos. */
+export const reaisToCents = (reais: number): number => Math.round(reais * 100);
