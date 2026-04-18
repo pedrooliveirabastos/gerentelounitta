@@ -12,11 +12,13 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AppPedidosRouteImport } from './routes/_app.pedidos'
 import { Route as AppFinancasRouteImport } from './routes/_app.financas'
 import { Route as AppDashboardRouteImport } from './routes/_app.dashboard'
 import { Route as AppClientesRouteImport } from './routes/_app.clientes'
 import { Route as AppCalendarioRouteImport } from './routes/_app.calendario'
+import { Route as AppPedidosIndexRouteImport } from './routes/_app.pedidos.index'
+import { Route as AppPedidosNovoRouteImport } from './routes/_app.pedidos.novo'
+import { Route as AppPedidosIdRouteImport } from './routes/_app.pedidos.$id'
 
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
@@ -31,11 +33,6 @@ const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
-} as any)
-const AppPedidosRoute = AppPedidosRouteImport.update({
-  id: '/pedidos',
-  path: '/pedidos',
-  getParentRoute: () => AppRoute,
 } as any)
 const AppFinancasRoute = AppFinancasRouteImport.update({
   id: '/financas',
@@ -57,6 +54,21 @@ const AppCalendarioRoute = AppCalendarioRouteImport.update({
   path: '/calendario',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPedidosIndexRoute = AppPedidosIndexRouteImport.update({
+  id: '/pedidos/',
+  path: '/pedidos/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPedidosNovoRoute = AppPedidosNovoRouteImport.update({
+  id: '/pedidos/novo',
+  path: '/pedidos/novo',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPedidosIdRoute = AppPedidosIdRouteImport.update({
+  id: '/pedidos/$id',
+  path: '/pedidos/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -65,7 +77,9 @@ export interface FileRoutesByFullPath {
   '/clientes': typeof AppClientesRoute
   '/dashboard': typeof AppDashboardRoute
   '/financas': typeof AppFinancasRoute
-  '/pedidos': typeof AppPedidosRoute
+  '/pedidos/$id': typeof AppPedidosIdRoute
+  '/pedidos/novo': typeof AppPedidosNovoRoute
+  '/pedidos/': typeof AppPedidosIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -74,7 +88,9 @@ export interface FileRoutesByTo {
   '/clientes': typeof AppClientesRoute
   '/dashboard': typeof AppDashboardRoute
   '/financas': typeof AppFinancasRoute
-  '/pedidos': typeof AppPedidosRoute
+  '/pedidos/$id': typeof AppPedidosIdRoute
+  '/pedidos/novo': typeof AppPedidosNovoRoute
+  '/pedidos': typeof AppPedidosIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -85,7 +101,9 @@ export interface FileRoutesById {
   '/_app/clientes': typeof AppClientesRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/financas': typeof AppFinancasRoute
-  '/_app/pedidos': typeof AppPedidosRoute
+  '/_app/pedidos/$id': typeof AppPedidosIdRoute
+  '/_app/pedidos/novo': typeof AppPedidosNovoRoute
+  '/_app/pedidos/': typeof AppPedidosIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -96,7 +114,9 @@ export interface FileRouteTypes {
     | '/clientes'
     | '/dashboard'
     | '/financas'
-    | '/pedidos'
+    | '/pedidos/$id'
+    | '/pedidos/novo'
+    | '/pedidos/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -105,6 +125,8 @@ export interface FileRouteTypes {
     | '/clientes'
     | '/dashboard'
     | '/financas'
+    | '/pedidos/$id'
+    | '/pedidos/novo'
     | '/pedidos'
   id:
     | '__root__'
@@ -115,7 +137,9 @@ export interface FileRouteTypes {
     | '/_app/clientes'
     | '/_app/dashboard'
     | '/_app/financas'
-    | '/_app/pedidos'
+    | '/_app/pedidos/$id'
+    | '/_app/pedidos/novo'
+    | '/_app/pedidos/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -147,13 +171,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/pedidos': {
-      id: '/_app/pedidos'
-      path: '/pedidos'
-      fullPath: '/pedidos'
-      preLoaderRoute: typeof AppPedidosRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/financas': {
       id: '/_app/financas'
       path: '/financas'
@@ -182,6 +199,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCalendarioRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/pedidos/': {
+      id: '/_app/pedidos/'
+      path: '/pedidos'
+      fullPath: '/pedidos/'
+      preLoaderRoute: typeof AppPedidosIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/pedidos/novo': {
+      id: '/_app/pedidos/novo'
+      path: '/pedidos/novo'
+      fullPath: '/pedidos/novo'
+      preLoaderRoute: typeof AppPedidosNovoRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/pedidos/$id': {
+      id: '/_app/pedidos/$id'
+      path: '/pedidos/$id'
+      fullPath: '/pedidos/$id'
+      preLoaderRoute: typeof AppPedidosIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -190,7 +228,9 @@ interface AppRouteChildren {
   AppClientesRoute: typeof AppClientesRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppFinancasRoute: typeof AppFinancasRoute
-  AppPedidosRoute: typeof AppPedidosRoute
+  AppPedidosIdRoute: typeof AppPedidosIdRoute
+  AppPedidosNovoRoute: typeof AppPedidosNovoRoute
+  AppPedidosIndexRoute: typeof AppPedidosIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -198,7 +238,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppClientesRoute: AppClientesRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppFinancasRoute: AppFinancasRoute,
-  AppPedidosRoute: AppPedidosRoute,
+  AppPedidosIdRoute: AppPedidosIdRoute,
+  AppPedidosNovoRoute: AppPedidosNovoRoute,
+  AppPedidosIndexRoute: AppPedidosIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
@@ -211,3 +253,12 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+  }
+}
