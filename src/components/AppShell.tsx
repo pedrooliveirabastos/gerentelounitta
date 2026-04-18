@@ -1,0 +1,111 @@
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { LayoutDashboard, Package, Calendar, Users, Wallet, LogOut } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
+import { cn } from "@/lib/utils";
+import type { ReactNode } from "react";
+
+const nav = [
+  { to: "/dashboard", label: "Resumo", icon: LayoutDashboard },
+  { to: "/pedidos", label: "Pedidos", icon: Package },
+  { to: "/calendario", label: "Calendário", icon: Calendar },
+  { to: "/clientes", label: "Clientes", icon: Users },
+  { to: "/financas", label: "Finanças", icon: Wallet },
+] as const;
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const { signOut } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate({ to: "/login" });
+  };
+
+  return (
+    <div className="min-h-screen bg-background flex">
+      {/* Sidebar */}
+      <aside className="hidden md:flex w-64 flex-col border-r border-border bg-sidebar">
+        <div className="px-6 py-8">
+          <p className="label-mono">Patisserie</p>
+          <h1 className="font-display text-3xl tracking-tight mt-1">Lounitta</h1>
+          <div className="mt-2 h-px w-12 bg-accent" />
+        </div>
+
+        <nav className="flex-1 px-3 space-y-0.5">
+          {nav.map(({ to, label, icon: Icon }) => {
+            const active = location.pathname === to || location.pathname.startsWith(to + "/");
+            return (
+              <Link
+                key={to}
+                to={to}
+                className={cn(
+                  "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors",
+                  "font-serif text-base",
+                  active
+                    ? "bg-secondary text-foreground"
+                    : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
+                )}
+              >
+                <Icon className="h-4 w-4" strokeWidth={1.5} />
+                <span>{label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="p-3 border-t border-border">
+          <button
+            onClick={handleSignOut}
+            className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm text-muted-foreground hover:bg-secondary/60 hover:text-foreground transition-colors font-serif text-base"
+          >
+            <LogOut className="h-4 w-4" strokeWidth={1.5} />
+            <span>Sair</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Mobile top bar */}
+      <div className="md:hidden fixed top-0 inset-x-0 z-30 border-b border-border bg-background/95 backdrop-blur">
+        <div className="flex items-center justify-between px-4 py-3">
+          <div>
+            <p className="label-mono text-[0.6rem]">Patisserie</p>
+            <h1 className="font-display text-xl leading-none">Lounitta</h1>
+          </div>
+          <button onClick={handleSignOut} aria-label="Sair" className="text-muted-foreground">
+            <LogOut className="h-5 w-5" strokeWidth={1.5} />
+          </button>
+        </div>
+      </div>
+
+      {/* Main */}
+      <main className="flex-1 md:ml-0 pt-16 md:pt-0 pb-20 md:pb-0">
+        <div className="max-w-6xl mx-auto px-6 md:px-10 py-8 md:py-12">
+          {children}
+        </div>
+      </main>
+
+      {/* Mobile bottom nav */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-border bg-background/95 backdrop-blur">
+        <div className="grid grid-cols-5">
+          {nav.map(({ to, label, icon: Icon }) => {
+            const active = location.pathname === to || location.pathname.startsWith(to + "/");
+            return (
+              <Link
+                key={to}
+                to={to}
+                className={cn(
+                  "flex flex-col items-center gap-1 py-2.5 text-[0.65rem] font-mono uppercase tracking-wider",
+                  active ? "text-foreground" : "text-muted-foreground",
+                )}
+              >
+                <Icon className="h-4 w-4" strokeWidth={1.5} />
+                <span>{label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
+  );
+}
