@@ -318,22 +318,30 @@ function WeekView({ cursor, byDate }: { cursor: Date; byDate: Map<string, Pedido
             ) : (
               <>
                 <ul className="space-y-2">
-                  {items.map((p) => (
-                    <li key={p.id}>
-                      <Link
-                        to="/pedidos/$id"
-                        params={{ id: p.id }}
-                        className="block group"
-                      >
-                        <p className="font-serif text-sm leading-tight group-hover:underline truncate">
-                          {p.hora_entrega ? `${p.hora_entrega.slice(0, 5)} · ` : ""}{p.nome_produto}
-                        </p>
-                        <p className="font-mono text-[0.65rem] text-muted-foreground truncate">
-                          {p.nome_cliente}
-                        </p>
-                      </Link>
-                    </li>
-                  ))}
+                  {items.map((p) => {
+                    const entregue = p.status === "entregue";
+                    return (
+                      <li key={p.id} className="flex items-start gap-2">
+                        <Link
+                          to="/pedidos/$id"
+                          params={{ id: p.id }}
+                          className="flex-1 min-w-0 block group"
+                        >
+                          <p
+                            className={`font-serif text-sm leading-tight group-hover:underline truncate ${
+                              entregue ? "line-through text-muted-foreground" : ""
+                            }`}
+                          >
+                            {p.hora_entrega ? `${p.hora_entrega.slice(0, 5)} · ` : ""}{p.nome_produto}
+                          </p>
+                          <p className="font-mono text-[0.65rem] text-muted-foreground truncate">
+                            {p.nome_cliente}
+                          </p>
+                        </Link>
+                        <DeliveredCheck pedido={p} />
+                      </li>
+                    );
+                  })}
                 </ul>
                 <div className="mt-3 pt-3 border-t border-border flex justify-between items-baseline">
                   <span className="font-mono text-[0.6rem] uppercase tracking-wider text-muted-foreground">
