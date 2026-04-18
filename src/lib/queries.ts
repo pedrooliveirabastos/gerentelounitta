@@ -1,0 +1,233 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "./auth-context";
+
+export interface Cliente {
+  id: string;
+  nome: string;
+  telefone: string | null;
+  observacoes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Pedido {
+  id: string;
+  user_id: string;
+  cliente_id: string | null;
+  nome_cliente: string;
+  telefone_cliente: string | null;
+  data_entrega: string;
+  hora_entrega: string | null;
+  tipo_produto: string | null;
+  nome_produto: string;
+  descricao: string | null;
+  tema: string | null;
+  ocasiao: string | null;
+  mensagem_topo: string | null;
+  referencia_imagem: string | null;
+  valor_total: number;
+  valor_custo: number;
+  valor_sinal: number;
+  valor_recebido: number;
+  forma_pagamento: string | null;
+  status_pagamento: string;
+  status: string;
+  tipo_entrega: string | null;
+  endereco_entrega: string | null;
+  taxa_entrega: number;
+  observacoes_internas: string | null;
+  complexidade: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Transacao {
+  id: string;
+  user_id: string;
+  pedido_id: string | null;
+  tipo: "entrada" | "saida";
+  valor: number;
+  descricao: string | null;
+  categoria: string | null;
+  data: string;
+  created_at: string;
+}
+
+// ============ CLIENTES ============
+
+export function useClientes() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["clientes", user?.id],
+    enabled: !!user,
+    queryFn: async (): Promise<Cliente[]> => {
+      const { data, error } = await supabase
+        .from("clientes")
+        .select("*")
+        .order("nome", { ascending: true });
+      if (error) throw error;
+      return (data ?? []) as Cliente[];
+    },
+  });
+}
+
+export function useCliente(id: string | undefined) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["cliente", id, user?.id],
+    enabled: !!user && !!id,
+    queryFn: async (): Promise<Cliente | null> => {
+      if (!id) return null;
+      const { data, error } = await supabase
+        .from("clientes")
+        .select("*")
+        .eq("id", id)
+        .maybeSingle();
+      if (error) throw error;
+      return data as Cliente | null;
+    },
+  });
+}
+
+export function useUpsertCliente() {
+  const qc = useQueryClient();
+  const { user } = useAuth();
+  return useMutation({
+    mutationFn: async (input: Partial<Cliente> & { nome: string }) => {
+      if (!user) throw new Error("Não autenticado");
+      const payload = { ...input, user_id: user.id };
+      const { data, error } = input.id
+        ? await supabase.from("clientes").update(payload).eq("id", input.id).select().single()
+        : await supabase.from("clientes").insert(payload).select().single();
+      if (error) throw error;
+      return data as Cliente;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["clientes"] });
+      qc.invalidateQueries({ queryKey: ["cliente"] });
+    },
+  });
+}
+
+export function useDeleteCliente() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("clientes").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["clientes"] });
+    },
+  });
+}
+
+// ============ PEDIDOS ============
+
+export function usePedidos() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["pedidos", user?.id],
+    enabled: !!user,
+    queryFn: async (): Promise<Pedido[]> => {
+      const { data, error } = await supabase
+        .from("pedidos")
+        .select("*")
+        .order("data_entrega", { ascending: true })
+        .order("hora_entrega", { ascending: true, nullsFirst: true });
+      if (error) throw error;
+      return (data ?? []) as Pedido[];
+    },
+  });
+}
+
+export function usePedido(id: string | undefined) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["pedido", id, user?.id],
+    enabled: !!user && !!id,
+    queryFn: async (): Promise<Pedido | null> => {
+      if (!id) return null;
+      const { data, error } = await supabase
+        .from("pedidos")
+        .select("*")
+        .eq("id", id)
+        .maybeSingle();
+      if (error) throw error;
+      return data as Pedido | null;
+    },
+  });
+}
+
+export function usePedidosPorCliente(clienteId: string | undefined) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["pedidos-cliente", clienteId, user?.id],
+    enabled: !!user && !!clienteId,
+    queryFn: async (): Promise<Pedido[]> => {
+      if (!clienteId) return [];
+      const { data, error } = await supabase
+        .from("pedidos")
+        .select("*")
+        .eq("cliente_id", clienteId)
+        .order("data_entrega", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as Pedido[];
+    },
+  });
+}
+
+export function useUpsertPedido() {
+  const qc = useQueryClient();
+  const { user } = useAuth();
+  return useMutation({
+    mutationFn: async (input: Partial<Pedido> & { nome_cliente: string; nome_produto: string; data_entrega: string }) => {
+      if (!user) throw new Error("Não autenticado");
+      const payload = { ...input, user_id: user.id };
+      const { data, error } = input.id
+        ? await supabase.from("pedidos").update(payload).eq("id", input.id).select().single()
+        : await supabase.from("pedidos").insert(payload).select().single();
+      if (error) throw error;
+      return data as Pedido;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["pedidos"] });
+      qc.invalidateQueries({ queryKey: ["pedido"] });
+      qc.invalidateQueries({ queryKey: ["pedidos-cliente"] });
+      qc.invalidateQueries({ queryKey: ["transacoes"] });
+    },
+  });
+}
+
+export function useDeletePedido() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("pedidos").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["pedidos"] });
+      qc.invalidateQueries({ queryKey: ["pedidos-cliente"] });
+    },
+  });
+}
+
+// ============ TRANSACOES ============
+
+export function useTransacoes() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["transacoes", user?.id],
+    enabled: !!user,
+    queryFn: async (): Promise<Transacao[]> => {
+      const { data, error } = await supabase
+        .from("transacoes")
+        .select("*")
+        .order("data", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as Transacao[];
+    },
+  });
+}
