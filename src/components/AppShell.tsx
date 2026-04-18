@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, Package, Calendar, Users, Wallet, LogOut } from "lucide-react";
+import { LayoutDashboard, Package, Calendar, Users, Wallet, LogOut, User } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
@@ -54,7 +54,19 @@ export function AppShell({ children }: { children: ReactNode }) {
           })}
         </nav>
 
-        <div className="p-3 border-t border-border">
+        <div className="p-3 border-t border-border space-y-0.5">
+          <Link
+            to="/perfil"
+            className={cn(
+              "flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors font-serif text-base",
+              location.pathname === "/perfil"
+                ? "bg-secondary text-foreground"
+                : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
+            )}
+          >
+            <User className="h-4 w-4" strokeWidth={1.5} />
+            <span>Perfil</span>
+          </Link>
           <button
             onClick={handleSignOut}
             className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm text-muted-foreground hover:bg-secondary/60 hover:text-foreground transition-colors font-serif text-base"
@@ -72,9 +84,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             <p className="label-mono text-[0.6rem]">Patisserie</p>
             <h1 className="font-display text-xl leading-none">Lounitta</h1>
           </div>
-          <button onClick={handleSignOut} aria-label="Sair" className="text-muted-foreground">
-            <LogOut className="h-5 w-5" strokeWidth={1.5} />
-          </button>
+          <div className="flex items-center gap-3">
+            <Link to="/perfil" aria-label="Perfil" className="text-muted-foreground">
+              <User className="h-5 w-5" strokeWidth={1.5} />
+            </Link>
+            <button onClick={handleSignOut} aria-label="Sair" className="text-muted-foreground">
+              <LogOut className="h-5 w-5" strokeWidth={1.5} />
+            </button>
+          </div>
         </div>
       </div>
 
