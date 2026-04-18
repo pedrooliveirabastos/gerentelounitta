@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { usePedidos, type Pedido } from "@/lib/queries";
+import { ChevronLeft, ChevronRight, Check } from "lucide-react";
+import { usePedidos, useSetPedidoStatus, type Pedido } from "@/lib/queries";
 import { brl, toISODate } from "@/lib/format";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/_app/calendario")({
   head: () => ({ meta: [{ title: "Calendário · Lounitta" }] }),
@@ -249,16 +250,25 @@ function MonthView({ cursor, byDate }: { cursor: Date; byDate: Map<string, Pedid
                 )}
               </div>
               <div className="space-y-1">
-                {items.slice(0, 3).map((p) => (
-                  <Link
-                    key={p.id}
-                    to="/pedidos/$id"
-                    params={{ id: p.id }}
-                    className="block truncate font-serif text-[0.7rem] leading-tight px-1.5 py-0.5 bg-secondary hover:bg-foreground hover:text-background transition-colors"
-                  >
-                    {p.hora_entrega ? `${p.hora_entrega.slice(0, 5)} ` : ""}{p.nome_produto}
-                  </Link>
-                ))}
+                {items.slice(0, 3).map((p) => {
+                  const entregue = p.status === "entregue";
+                  return (
+                    <div key={p.id} className="flex items-stretch gap-1 group/item">
+                      <Link
+                        to="/pedidos/$id"
+                        params={{ id: p.id }}
+                        className={`flex-1 block truncate font-serif text-[0.7rem] leading-tight px-1.5 py-0.5 transition-colors ${
+                          entregue
+                            ? "bg-secondary/40 text-muted-foreground line-through"
+                            : "bg-secondary hover:bg-foreground hover:text-background"
+                        }`}
+                      >
+                        {p.hora_entrega ? `${p.hora_entrega.slice(0, 5)} ` : ""}{p.nome_produto}
+                      </Link>
+                      <DeliveredCheck pedido={p} compact />
+                    </div>
+                  );
+                })}
                 {items.length > 3 && (
                   <p className="font-mono text-[0.6rem] text-muted-foreground px-1.5">
                     +{items.length - 3}
@@ -308,22 +318,30 @@ function WeekView({ cursor, byDate }: { cursor: Date; byDate: Map<string, Pedido
             ) : (
               <>
                 <ul className="space-y-2">
-                  {items.map((p) => (
-                    <li key={p.id}>
-                      <Link
-                        to="/pedidos/$id"
-                        params={{ id: p.id }}
-                        className="block group"
-                      >
-                        <p className="font-serif text-sm leading-tight group-hover:underline truncate">
-                          {p.hora_entrega ? `${p.hora_entrega.slice(0, 5)} · ` : ""}{p.nome_produto}
-                        </p>
-                        <p className="font-mono text-[0.65rem] text-muted-foreground truncate">
-                          {p.nome_cliente}
-                        </p>
-                      </Link>
-                    </li>
-                  ))}
+                  {items.map((p) => {
+                    const entregue = p.status === "entregue";
+                    return (
+                      <li key={p.id} className="flex items-start gap-2">
+                        <Link
+                          to="/pedidos/$id"
+                          params={{ id: p.id }}
+                          className="flex-1 min-w-0 block group"
+                        >
+                          <p
+                            className={`font-serif text-sm leading-tight group-hover:underline truncate ${
+                              entregue ? "line-through text-muted-foreground" : ""
+                            }`}
+                          >
+                            {p.hora_entrega ? `${p.hora_entrega.slice(0, 5)} · ` : ""}{p.nome_produto}
+                          </p>
+                          <p className="font-mono text-[0.65rem] text-muted-foreground truncate">
+                            {p.nome_cliente}
+                          </p>
+                        </Link>
+                        <DeliveredCheck pedido={p} />
+                      </li>
+                    );
+                  })}
                 </ul>
                 <div className="mt-3 pt-3 border-t border-border flex justify-between items-baseline">
                   <span className="font-mono text-[0.6rem] uppercase tracking-wider text-muted-foreground">
@@ -387,5 +405,43 @@ function YearView({
         );
       })}
     </div>
+  );
+}
+
+// ============ DELIVERED CHECK ============
+function DeliveredCheck({ pedido, compact = false }: { pedido: Pedido; compact?: boolean }) {
+  const setStatus = useSetPedidoStatus();
+  const entregue = pedido.status === "entregue";
+
+  const handleClick = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const next = entregue ? "novo" : "entregue";
+    try {
+      await setStatus.mutateAsync({ id: pedido.id, status: next });
+      toast.success(entregue ? "Marcado como pendente" : "Pedido entregue");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Erro ao atualizar");
+    }
+  };
+
+  const size = compact ? "h-5 w-5" : "h-6 w-6";
+  const icon = compact ? "h-3 w-3" : "h-3.5 w-3.5";
+
+  return (
+    <button
+      type="button"
+      onClick={handleClick}
+      disabled={setStatus.isPending}
+      aria-label={entregue ? "Desmarcar entregue" : "Marcar como entregue"}
+      title={entregue ? "Desmarcar entregue" : "Marcar como entregue"}
+      className={`shrink-0 ${size} flex items-center justify-center border transition-colors ${
+        entregue
+          ? "bg-foreground border-foreground text-background"
+          : "border-border bg-background text-transparent hover:border-foreground hover:text-muted-foreground"
+      } disabled:opacity-50`}
+    >
+      <Check className={icon} strokeWidth={2.5} />
+    </button>
   );
 }

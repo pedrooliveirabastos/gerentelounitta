@@ -214,6 +214,21 @@ export function useDeletePedido() {
   });
 }
 
+export function useSetPedidoStatus() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      const { error } = await supabase.from("pedidos").update({ status }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["pedidos"] });
+      qc.invalidateQueries({ queryKey: ["pedido"] });
+      qc.invalidateQueries({ queryKey: ["pedidos-cliente"] });
+    },
+  });
+}
+
 // ============ TRANSACOES ============
 
 export function useTransacoes() {
