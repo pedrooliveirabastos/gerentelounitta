@@ -12,11 +12,14 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AppPedidosRouteImport } from './routes/_app.pedidos'
 import { Route as AppFinancasRouteImport } from './routes/_app.financas'
 import { Route as AppDashboardRouteImport } from './routes/_app.dashboard'
-import { Route as AppClientesRouteImport } from './routes/_app.clientes'
 import { Route as AppCalendarioRouteImport } from './routes/_app.calendario'
+import { Route as AppPedidosIndexRouteImport } from './routes/_app.pedidos.index'
+import { Route as AppClientesIndexRouteImport } from './routes/_app.clientes.index'
+import { Route as AppPedidosNovoRouteImport } from './routes/_app.pedidos.novo'
+import { Route as AppPedidosIdRouteImport } from './routes/_app.pedidos.$id'
+import { Route as AppClientesIdRouteImport } from './routes/_app.clientes.$id'
 
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
@@ -32,11 +35,6 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppPedidosRoute = AppPedidosRouteImport.update({
-  id: '/pedidos',
-  path: '/pedidos',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppFinancasRoute = AppFinancasRouteImport.update({
   id: '/financas',
   path: '/financas',
@@ -47,14 +45,34 @@ const AppDashboardRoute = AppDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AppRoute,
 } as any)
-const AppClientesRoute = AppClientesRouteImport.update({
-  id: '/clientes',
-  path: '/clientes',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppCalendarioRoute = AppCalendarioRouteImport.update({
   id: '/calendario',
   path: '/calendario',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPedidosIndexRoute = AppPedidosIndexRouteImport.update({
+  id: '/pedidos/',
+  path: '/pedidos/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppClientesIndexRoute = AppClientesIndexRouteImport.update({
+  id: '/clientes/',
+  path: '/clientes/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPedidosNovoRoute = AppPedidosNovoRouteImport.update({
+  id: '/pedidos/novo',
+  path: '/pedidos/novo',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPedidosIdRoute = AppPedidosIdRouteImport.update({
+  id: '/pedidos/$id',
+  path: '/pedidos/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppClientesIdRoute = AppClientesIdRouteImport.update({
+  id: '/clientes/$id',
+  path: '/clientes/$id',
   getParentRoute: () => AppRoute,
 } as any)
 
@@ -62,19 +80,25 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/calendario': typeof AppCalendarioRoute
-  '/clientes': typeof AppClientesRoute
   '/dashboard': typeof AppDashboardRoute
   '/financas': typeof AppFinancasRoute
-  '/pedidos': typeof AppPedidosRoute
+  '/clientes/$id': typeof AppClientesIdRoute
+  '/pedidos/$id': typeof AppPedidosIdRoute
+  '/pedidos/novo': typeof AppPedidosNovoRoute
+  '/clientes/': typeof AppClientesIndexRoute
+  '/pedidos/': typeof AppPedidosIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/calendario': typeof AppCalendarioRoute
-  '/clientes': typeof AppClientesRoute
   '/dashboard': typeof AppDashboardRoute
   '/financas': typeof AppFinancasRoute
-  '/pedidos': typeof AppPedidosRoute
+  '/clientes/$id': typeof AppClientesIdRoute
+  '/pedidos/$id': typeof AppPedidosIdRoute
+  '/pedidos/novo': typeof AppPedidosNovoRoute
+  '/clientes': typeof AppClientesIndexRoute
+  '/pedidos': typeof AppPedidosIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -82,10 +106,13 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
   '/_app/calendario': typeof AppCalendarioRoute
-  '/_app/clientes': typeof AppClientesRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/financas': typeof AppFinancasRoute
-  '/_app/pedidos': typeof AppPedidosRoute
+  '/_app/clientes/$id': typeof AppClientesIdRoute
+  '/_app/pedidos/$id': typeof AppPedidosIdRoute
+  '/_app/pedidos/novo': typeof AppPedidosNovoRoute
+  '/_app/clientes/': typeof AppClientesIndexRoute
+  '/_app/pedidos/': typeof AppPedidosIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -93,18 +120,24 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/calendario'
-    | '/clientes'
     | '/dashboard'
     | '/financas'
-    | '/pedidos'
+    | '/clientes/$id'
+    | '/pedidos/$id'
+    | '/pedidos/novo'
+    | '/clientes/'
+    | '/pedidos/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/login'
     | '/calendario'
-    | '/clientes'
     | '/dashboard'
     | '/financas'
+    | '/clientes/$id'
+    | '/pedidos/$id'
+    | '/pedidos/novo'
+    | '/clientes'
     | '/pedidos'
   id:
     | '__root__'
@@ -112,10 +145,13 @@ export interface FileRouteTypes {
     | '/_app'
     | '/login'
     | '/_app/calendario'
-    | '/_app/clientes'
     | '/_app/dashboard'
     | '/_app/financas'
-    | '/_app/pedidos'
+    | '/_app/clientes/$id'
+    | '/_app/pedidos/$id'
+    | '/_app/pedidos/novo'
+    | '/_app/clientes/'
+    | '/_app/pedidos/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -147,13 +183,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/pedidos': {
-      id: '/_app/pedidos'
-      path: '/pedidos'
-      fullPath: '/pedidos'
-      preLoaderRoute: typeof AppPedidosRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/financas': {
       id: '/_app/financas'
       path: '/financas'
@@ -168,13 +197,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDashboardRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/clientes': {
-      id: '/_app/clientes'
-      path: '/clientes'
-      fullPath: '/clientes'
-      preLoaderRoute: typeof AppClientesRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/calendario': {
       id: '/_app/calendario'
       path: '/calendario'
@@ -182,23 +204,64 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCalendarioRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/pedidos/': {
+      id: '/_app/pedidos/'
+      path: '/pedidos'
+      fullPath: '/pedidos/'
+      preLoaderRoute: typeof AppPedidosIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/clientes/': {
+      id: '/_app/clientes/'
+      path: '/clientes'
+      fullPath: '/clientes/'
+      preLoaderRoute: typeof AppClientesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/pedidos/novo': {
+      id: '/_app/pedidos/novo'
+      path: '/pedidos/novo'
+      fullPath: '/pedidos/novo'
+      preLoaderRoute: typeof AppPedidosNovoRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/pedidos/$id': {
+      id: '/_app/pedidos/$id'
+      path: '/pedidos/$id'
+      fullPath: '/pedidos/$id'
+      preLoaderRoute: typeof AppPedidosIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/clientes/$id': {
+      id: '/_app/clientes/$id'
+      path: '/clientes/$id'
+      fullPath: '/clientes/$id'
+      preLoaderRoute: typeof AppClientesIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
 interface AppRouteChildren {
   AppCalendarioRoute: typeof AppCalendarioRoute
-  AppClientesRoute: typeof AppClientesRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppFinancasRoute: typeof AppFinancasRoute
-  AppPedidosRoute: typeof AppPedidosRoute
+  AppClientesIdRoute: typeof AppClientesIdRoute
+  AppPedidosIdRoute: typeof AppPedidosIdRoute
+  AppPedidosNovoRoute: typeof AppPedidosNovoRoute
+  AppClientesIndexRoute: typeof AppClientesIndexRoute
+  AppPedidosIndexRoute: typeof AppPedidosIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppCalendarioRoute: AppCalendarioRoute,
-  AppClientesRoute: AppClientesRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppFinancasRoute: AppFinancasRoute,
-  AppPedidosRoute: AppPedidosRoute,
+  AppClientesIdRoute: AppClientesIdRoute,
+  AppPedidosIdRoute: AppPedidosIdRoute,
+  AppPedidosNovoRoute: AppPedidosNovoRoute,
+  AppClientesIndexRoute: AppClientesIndexRoute,
+  AppPedidosIndexRoute: AppPedidosIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
