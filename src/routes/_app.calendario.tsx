@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { usePedidos, type Pedido } from "@/lib/queries";
+import { ChevronLeft, ChevronRight, Check } from "lucide-react";
+import { usePedidos, useSetPedidoStatus, type Pedido } from "@/lib/queries";
 import { brl, toISODate } from "@/lib/format";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/_app/calendario")({
   head: () => ({ meta: [{ title: "Calendário · Lounitta" }] }),
