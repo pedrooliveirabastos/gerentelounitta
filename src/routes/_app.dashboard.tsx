@@ -29,7 +29,7 @@ function DashboardPage() {
       (s, p) => s + Math.max(0, Number(p.valor_total) - Number(p.valor_recebido)),
       0,
     );
-    const faturamentoPedidos = ativos.reduce((s, p) => s + Number(p.valor_total), 0);
+    const faturamentoPedidos = ativos.reduce((s, p) => s + Number(p.valor_recebido), 0);
     const entradasManuais = transacoes
       .filter((t) => t.tipo === "entrada")
       .reduce((s, t) => s + Number(t.valor), 0);
