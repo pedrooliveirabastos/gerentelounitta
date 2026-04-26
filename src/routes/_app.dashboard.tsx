@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
-import { usePedidos } from "@/lib/queries";
+import { usePedidos, useTransacoes } from "@/lib/queries";
 import { brl, endOfMonth, endOfWeek, formatDateLong, startOfMonth, startOfWeek, toISODate } from "@/lib/format";
 import { CalendarDays, Coins, Hourglass, Sparkles, Plus } from "lucide-react";
 
@@ -11,17 +11,15 @@ export const Route = createFileRoute("/_app/dashboard")({
 
 function DashboardPage() {
   const { data: pedidos = [], isLoading } = usePedidos();
+  const { data: transacoes = [], isLoading: isLoadingTransacoes } = useTransacoes();
 
-  const { weekOrders, next, totalReceber, lucroMes } = useMemo(() => {
+  const { weekOrders, next, totalReceber, faturamentoTotal } = useMemo(() => {
     const ws = toISODate(startOfWeek());
     const we = toISODate(endOfWeek());
-    const ms = toISODate(startOfMonth());
-    const me = toISODate(endOfMonth());
     const today = toISODate(new Date());
 
     const ativos = pedidos.filter((p) => p.status !== "cancelado");
     const wk = ativos.filter((p) => p.data_entrega >= ws && p.data_entrega <= we);
-    const mo = ativos.filter((p) => p.data_entrega >= ms && p.data_entrega <= me);
 
     const next = [...ativos]
       .filter((p) => p.data_entrega >= today)
@@ -31,10 +29,14 @@ function DashboardPage() {
       (s, p) => s + Math.max(0, Number(p.valor_total) - Number(p.valor_recebido)),
       0,
     );
-    const lucroMes = mo.reduce((s, p) => s + (Number(p.valor_total) - Number(p.valor_custo)), 0);
+    const faturamentoPedidos = ativos.reduce((s, p) => s + Number(p.valor_total), 0);
+    const entradasManuais = transacoes
+      .filter((t) => t.tipo === "entrada")
+      .reduce((s, t) => s + Number(t.valor), 0);
+    const faturamentoTotal = faturamentoPedidos + entradasManuais;
 
-    return { weekOrders: wk, next, totalReceber, lucroMes };
-  }, [pedidos]);
+    return { weekOrders: wk, next, totalReceber, faturamentoTotal };
+  }, [pedidos, transacoes]);
 
   return (
     <div className="space-y-10">
@@ -74,8 +76,8 @@ function DashboardPage() {
         />
         <StatCard
           icon={<Coins className="h-4 w-4" strokeWidth={1.5} />}
-          label="Lucro do mês"
-          value={isLoading ? "…" : brl(lucroMes)}
+          label="Faturamento total"
+          value={isLoading || isLoadingTransacoes ? "…" : brl(faturamentoTotal)}
         />
       </section>
 
