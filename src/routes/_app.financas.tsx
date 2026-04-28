@@ -24,10 +24,11 @@ function FinancasPage() {
   const { data: transacoes = [], isLoading } = useTransacoes();
   const [periodo, setPeriodo] = useState<"mes" | "ano" | "tudo">("mes");
   const [cursor] = useState(() => new Date());
+  const [mesSelecionado, setMesSelecionado] = useState(() => new Date().getMonth());
 
   const { recebido, despesas, lucro, custoProducao, aReceber, monthlyChart, lista } = useMemo(() => {
     const year = cursor.getFullYear();
-    const month = cursor.getMonth();
+    const month = mesSelecionado;
     const ms = toISODate(new Date(year, month, 1));
     const me = toISODate(new Date(year, month + 1, 0));
     const ys = `${year}-01-01`;
@@ -80,7 +81,7 @@ function FinancasPage() {
     const lista = transacoes.filter((t) => inRange(t.data));
 
     return { recebido, despesas, lucro, custoProducao, aReceber, monthlyChart, lista };
-  }, [pedidos, transacoes, periodo, cursor]);
+  }, [pedidos, transacoes, periodo, cursor, mesSelecionado]);
 
   return (
     <div className="space-y-10">
@@ -107,6 +108,18 @@ function FinancasPage() {
               </button>
             ))}
           </div>
+          {periodo === "mes" && (
+            <Select value={String(mesSelecionado)} onValueChange={(v) => setMesSelecionado(Number(v))}>
+              <SelectTrigger className="w-28">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {MESES.map((mes, index) => (
+                  <SelectItem key={mes} value={String(index)}>{mes}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
           <NovaTransacaoDialog />
         </div>
       </header>
