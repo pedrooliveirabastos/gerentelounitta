@@ -59,7 +59,7 @@ function FinancasPage() {
     const despesas = custoProducao + despesasManuais;
     const lucro = recebido + entradasExtras - despesas;
 
-    const aReceber = ativos.reduce(
+    const aReceber = ativos.filter((p) => inRange(p.data_entrega)).reduce(
       (s, p) => s + Math.max(0, Number(p.valor_total) - Number(p.valor_recebido)),
       0,
     );
