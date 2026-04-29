@@ -19,6 +19,11 @@ export const Route = createFileRoute("/_app/financas")({
 
 const MESES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 
+const percentualDoFaturamento = (valor: number, faturamento: number) => {
+  if (faturamento <= 0) return "—";
+  return `${((valor / faturamento) * 100).toFixed(1).replace(".", ",")}% do faturamento`;
+};
+
 function FinancasPage() {
   const { data: pedidos = [] } = usePedidos();
   const { data: transacoes = [], isLoading } = useTransacoes();
@@ -137,12 +142,13 @@ function FinancasPage() {
           icon={<TrendingDown className="h-4 w-4" strokeWidth={1.5} />}
           label="Despesa"
           value={brl(despesas)}
-          hint={`Produção: ${brl(custoProducao)}`}
+          hint={`${percentualDoFaturamento(despesas, recebido)} · Produção: ${brl(custoProducao)}`}
         />
         <StatCard
           icon={<Wallet className="h-4 w-4" strokeWidth={1.5} />}
           label="Lucro"
           value={brl(lucro)}
+          hint={percentualDoFaturamento(lucro, recebido)}
           tone={lucro >= 0 ? "positive" : "negative"}
         />
         <StatCard
