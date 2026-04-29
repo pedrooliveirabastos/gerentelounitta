@@ -43,7 +43,7 @@ function FinancasPage() {
     const ativos = pedidos.filter((p) => p.status !== "cancelado");
     const pedidosNoPeriodo = ativos.filter((p) => inRange(p.data_entrega));
 
-    const recebido = ativos
+    const recebidoPedidos = ativos
       .filter((p) => inRange(p.data_entrega))
       .reduce((s, p) => s + Number(p.valor_recebido), 0);
 
@@ -57,8 +57,9 @@ function FinancasPage() {
       .filter((t) => t.tipo === "entrada" && inRange(t.data))
       .reduce((s, t) => s + Number(t.valor), 0);
 
+    const recebido = recebidoPedidos + entradasExtras;
     const despesas = custoProducao + despesasManuais;
-    const lucro = recebido + entradasExtras - despesas;
+    const lucro = recebido - despesas;
 
     const aReceber = ativos.filter((p) => inRange(p.data_entrega)).reduce(
       (s, p) => s + Math.max(0, Number(p.valor_total) - Number(p.valor_recebido)),
