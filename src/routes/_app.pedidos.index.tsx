@@ -35,13 +35,43 @@ const PAGAMENTO_LABEL: Record<string, string> = {
 function PedidosListPage() {
   const { data: pedidos = [], isLoading } = usePedidos();
   const [q, setQ] = useState("");
-  const [filter, setFilter] = useState<"todos" | "ativos" | "cancelados">("ativos");
+  const [statusFilter, setStatusFilter] = useState<string>("ativos");
+  const [pagamentoFilter, setPagamentoFilter] = useState<string>("todos");
+  const [periodoFilter, setPeriodoFilter] = useState<string>("todos");
 
   const list = useMemo(() => {
     const term = q.trim().toLowerCase();
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+
     return pedidos.filter((p) => {
-      if (filter === "ativos" && p.status === "cancelado") return false;
-      if (filter === "cancelados" && p.status !== "cancelado") return false;
+      // Status
+      if (statusFilter === "ativos" && p.status === "cancelado") return false;
+      if (statusFilter !== "ativos" && statusFilter !== "todos" && p.status !== statusFilter) return false;
+
+      // Pagamento
+      if (pagamentoFilter !== "todos" && p.status_pagamento !== pagamentoFilter) return false;
+
+      // Período (data_entrega)
+      if (periodoFilter !== "todos") {
+        const entrega = new Date(p.data_entrega + "T00:00:00");
+        if (periodoFilter === "hoje") {
+          if (entrega.getTime() !== hoje.getTime()) return false;
+        } else if (periodoFilter === "semana") {
+          const inicio = new Date(hoje);
+          inicio.setDate(hoje.getDate() - hoje.getDay());
+          const fim = new Date(inicio);
+          fim.setDate(inicio.getDate() + 6);
+          if (entrega < inicio || entrega > fim) return false;
+        } else if (periodoFilter === "mes") {
+          if (entrega.getMonth() !== hoje.getMonth() || entrega.getFullYear() !== hoje.getFullYear()) return false;
+        } else if (periodoFilter === "atrasados") {
+          if (entrega >= hoje || p.status === "entregue" || p.status === "cancelado") return false;
+        } else if (periodoFilter === "futuros") {
+          if (entrega <= hoje) return false;
+        }
+      }
+
       if (!term) return true;
       return (
         p.nome_cliente.toLowerCase().includes(term) ||
@@ -49,7 +79,10 @@ function PedidosListPage() {
         (p.telefone_cliente ?? "").toLowerCase().includes(term)
       );
     });
-  }, [pedidos, q, filter]);
+  }, [pedidos, q, statusFilter, pagamentoFilter, periodoFilter]);
+
+  const hasActiveFilters =
+    statusFilter !== "ativos" || pagamentoFilter !== "todos" || periodoFilter !== "todos";
 
   return (
     <div className="space-y-8">
@@ -67,8 +100,8 @@ function PedidosListPage() {
         </Link>
       </header>
 
-      <div className="flex flex-wrap gap-3 items-center">
-        <div className="relative flex-1 min-w-[240px]">
+      <div className="space-y-3">
+        <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
           <Input
             value={q}
@@ -77,19 +110,58 @@ function PedidosListPage() {
             className="pl-9 bg-card font-serif text-base h-11"
           />
         </div>
-        <div className="flex gap-1 p-1 bg-secondary rounded-md">
-          {(["ativos", "todos", "cancelados"] as const).map((f) => (
+        <div className="flex flex-wrap gap-2 items-center">
+          <FilterSelect
+            label="Status"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={[
+              { value: "ativos", label: "Ativos" },
+              { value: "todos", label: "Todos" },
+              { value: "novo", label: "Novo" },
+              { value: "producao", label: "Produção" },
+              { value: "pronto", label: "Pronto" },
+              { value: "entregue", label: "Entregue" },
+              { value: "cancelado", label: "Cancelado" },
+            ]}
+          />
+          <FilterSelect
+            label="Pagamento"
+            value={pagamentoFilter}
+            onChange={setPagamentoFilter}
+            options={[
+              { value: "todos", label: "Todos" },
+              { value: "pendente", label: "Pendente" },
+              { value: "parcial", label: "Parcial" },
+              { value: "pago", label: "Pago" },
+            ]}
+          />
+          <FilterSelect
+            label="Período"
+            value={periodoFilter}
+            onChange={setPeriodoFilter}
+            options={[
+              { value: "todos", label: "Todos" },
+              { value: "hoje", label: "Hoje" },
+              { value: "semana", label: "Esta semana" },
+              { value: "mes", label: "Este mês" },
+              { value: "atrasados", label: "Atrasados" },
+              { value: "futuros", label: "Futuros" },
+            ]}
+          />
+          {hasActiveFilters ? (
             <button
-              key={f}
-              onClick={() => setFilter(f)}
-              className={cn(
-                "px-3 py-1.5 text-[0.7rem] font-mono uppercase tracking-[0.14em] rounded-sm transition-colors",
-                filter === f ? "bg-background text-foreground" : "text-muted-foreground hover:text-foreground",
-              )}
+              onClick={() => {
+                setStatusFilter("ativos");
+                setPagamentoFilter("todos");
+                setPeriodoFilter("todos");
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[0.65rem] font-mono uppercase tracking-[0.14em] text-muted-foreground hover:text-foreground transition-colors"
             >
-              {f === "ativos" ? "Ativos" : f === "todos" ? "Todos" : "Cancelados"}
+              <X className="h-3 w-3" strokeWidth={1.5} />
+              Limpar
             </button>
-          ))}
+          ) : null}
         </div>
       </div>
 
