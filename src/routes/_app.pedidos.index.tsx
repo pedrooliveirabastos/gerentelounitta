@@ -243,3 +243,32 @@ function Badge({ children, tone }: { children: React.ReactNode; tone: "ink" | "a
     </span>
   );
 }
+
+function FilterSelect({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: { value: string; label: string }[];
+}) {
+  const current = options.find((o) => o.value === value)?.label ?? "";
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger className="h-9 w-auto min-w-[160px] gap-2 bg-card font-mono text-[0.7rem] uppercase tracking-[0.14em]">
+        <span className="text-muted-foreground">{label}:</span>
+        <span className="text-foreground">{current}</span>
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((o) => (
+          <SelectItem key={o.value} value={o.value} className="font-serif">
+            {o.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
