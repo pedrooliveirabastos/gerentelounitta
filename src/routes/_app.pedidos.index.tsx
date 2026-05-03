@@ -45,7 +45,7 @@ function PedidosListPage() {
 
     return pedidos.filter((p) => {
       // Status
-      if (statusFilter === "ativos" && p.status === "cancelado") return false;
+      if (statusFilter === "ativos" && (p.status === "cancelado" || p.status === "entregue")) return false;
       if (statusFilter !== "ativos" && statusFilter !== "todos" && p.status !== statusFilter) return false;
 
       // Pagamento
