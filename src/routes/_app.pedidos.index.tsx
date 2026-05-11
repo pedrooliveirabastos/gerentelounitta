@@ -58,7 +58,9 @@ function PedidosListPage() {
           if (entrega.getTime() !== hoje.getTime()) return false;
         } else if (periodoFilter === "semana") {
           const inicio = new Date(hoje);
-          inicio.setDate(hoje.getDate() - hoje.getDay());
+          const dow = hoje.getDay();
+          const diff = dow === 0 ? -6 : 1 - dow;
+          inicio.setDate(hoje.getDate() + diff);
           const fim = new Date(inicio);
           fim.setDate(inicio.getDate() + 6);
           if (entrega < inicio || entrega > fim) return false;
