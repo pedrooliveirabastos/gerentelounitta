@@ -247,16 +247,16 @@ function MonthlyChart({ data }: { data: { mes: string; receita: number; despesa:
           </div>
         ))}
       </div>
-      <div className="flex items-center justify-center gap-6 mt-4 pt-4 border-t border-border">
-        <div className="flex items-center gap-2">
-          <span className="w-3 h-3 bg-foreground" />
-          <span className="font-mono text-[0.65rem] uppercase tracking-wider text-muted-foreground">Receita</span>
+        <div className="flex items-center justify-center gap-6 mt-4 pt-4 border-t border-border">
+          <div className="flex items-center gap-2">
+            <span className="w-3 h-3 bg-foreground" />
+            <span className="font-mono text-[0.65rem] uppercase tracking-wider text-muted-foreground">Faturamento</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="w-3 h-3 bg-muted-foreground/40" />
+            <span className="font-mono text-[0.65rem] uppercase tracking-wider text-muted-foreground">Despesa</span>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="w-3 h-3 bg-muted-foreground/40" />
-          <span className="font-mono text-[0.65rem] uppercase tracking-wider text-muted-foreground">Despesa</span>
-        </div>
-      </div>
     </div>
   );
 }
