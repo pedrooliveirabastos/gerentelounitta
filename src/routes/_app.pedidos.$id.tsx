@@ -197,9 +197,9 @@ function PedidoDetailPage() {
       <AlertDialog open={confirmPagar} onOpenChange={setConfirmPagar}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-display text-2xl">Pagar e entregar?</AlertDialogTitle>
+            <AlertDialogTitle className="font-display text-2xl">Marcar como pago?</AlertDialogTitle>
             <AlertDialogDescription className="font-serif text-base">
-              O valor recebido será ajustado para {brl(pedido.valor_total)} e o pedido será marcado como entregue.
+              O valor recebido será ajustado para {brl(pedido.valor_total)}.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
