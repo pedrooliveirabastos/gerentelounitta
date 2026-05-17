@@ -96,7 +96,7 @@ function FinancasPage() {
           <p className="label-mono">Números</p>
           <h1 className="font-display text-4xl md:text-5xl mt-2">Finanças</h1>
           <p className="mt-3 font-serif text-lg italic text-muted-foreground">
-            Receita, despesa e lucro com clareza.
+            Faturamento, despesa e lucro com clareza.
           </p>
         </div>
 
@@ -134,7 +134,7 @@ function FinancasPage() {
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           icon={<TrendingUp className="h-4 w-4" strokeWidth={1.5} />}
-          label="Receita"
+          label="Faturamento"
           value={brl(recebido)}
           tone="positive"
         />
@@ -163,7 +163,7 @@ function FinancasPage() {
       <section>
         <div className="flex items-baseline justify-between mb-4">
           <h2 className="font-display text-2xl">Por mês — {cursor.getFullYear()}</h2>
-          <p className="label-mono">Receita vs Despesa</p>
+          <p className="label-mono">Faturamento vs Despesa</p>
         </div>
         <MonthlyChart data={monthlyChart} />
       </section>
@@ -233,7 +233,7 @@ function MonthlyChart({ data }: { data: { mes: string; receita: number; despesa:
               <div
                 className="w-1/2 bg-foreground transition-all"
                 style={{ height: `${(d.receita / max) * 100}%` }}
-                title={`Receita: ${brl(d.receita)}`}
+                title={`Faturamento: ${brl(d.receita)}`}
               />
               <div
                 className="w-1/2 bg-muted-foreground/40 transition-all"
@@ -247,16 +247,16 @@ function MonthlyChart({ data }: { data: { mes: string; receita: number; despesa:
           </div>
         ))}
       </div>
-      <div className="flex items-center justify-center gap-6 mt-4 pt-4 border-t border-border">
-        <div className="flex items-center gap-2">
-          <span className="w-3 h-3 bg-foreground" />
-          <span className="font-mono text-[0.65rem] uppercase tracking-wider text-muted-foreground">Receita</span>
+        <div className="flex items-center justify-center gap-6 mt-4 pt-4 border-t border-border">
+          <div className="flex items-center gap-2">
+            <span className="w-3 h-3 bg-foreground" />
+            <span className="font-mono text-[0.65rem] uppercase tracking-wider text-muted-foreground">Faturamento</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="w-3 h-3 bg-muted-foreground/40" />
+            <span className="font-mono text-[0.65rem] uppercase tracking-wider text-muted-foreground">Despesa</span>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="w-3 h-3 bg-muted-foreground/40" />
-          <span className="font-mono text-[0.65rem] uppercase tracking-wider text-muted-foreground">Despesa</span>
-        </div>
-      </div>
     </div>
   );
 }
