@@ -96,7 +96,7 @@ function FinancasPage() {
           <p className="label-mono">Números</p>
           <h1 className="font-display text-4xl md:text-5xl mt-2">Finanças</h1>
           <p className="mt-3 font-serif text-lg italic text-muted-foreground">
-            Receita, despesa e lucro com clareza.
+            Faturamento, despesa e lucro com clareza.
           </p>
         </div>
 
