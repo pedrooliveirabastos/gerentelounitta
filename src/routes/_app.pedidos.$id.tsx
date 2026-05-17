@@ -25,8 +25,10 @@ function PedidoDetailPage() {
   const navigate = useNavigate();
   const { data: pedido, isLoading } = usePedido(id);
   const deleteMut = useDeletePedido();
+  const pagarMut = useUpsertPedido();
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmPagar, setConfirmPagar] = useState(false);
 
   if (isLoading) {
     return <p className="font-serif italic text-muted-foreground">carregando…</p>;
