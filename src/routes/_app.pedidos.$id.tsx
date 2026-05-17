@@ -194,6 +194,23 @@ function PedidoDetailPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <AlertDialog open={confirmPagar} onOpenChange={setConfirmPagar}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-display text-2xl">Pagar e entregar?</AlertDialogTitle>
+            <AlertDialogDescription className="font-serif text-base">
+              O valor recebido será ajustado para {brl(pedido.valor_total)} e o pedido será marcado como entregue.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handlePagar} className="bg-accent text-accent-foreground hover:bg-accent/90">
+              Confirmar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
