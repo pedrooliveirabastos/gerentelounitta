@@ -163,7 +163,7 @@ function FinancasPage() {
       <section>
         <div className="flex items-baseline justify-between mb-4">
           <h2 className="font-display text-2xl">Por mês — {cursor.getFullYear()}</h2>
-          <p className="label-mono">Receita vs Despesa</p>
+          <p className="label-mono">Faturamento vs Despesa</p>
         </div>
         <MonthlyChart data={monthlyChart} />
       </section>
