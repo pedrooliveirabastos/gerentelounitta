@@ -56,6 +56,23 @@ function PedidoDetailPage() {
     }
   };
 
+  const handlePagar = async () => {
+    try {
+      await pagarMut.mutateAsync({
+        id: pedido.id,
+        nome_cliente: pedido.nome_cliente,
+        nome_produto: pedido.nome_produto,
+        data_entrega: pedido.data_entrega,
+        valor_recebido: Number(pedido.valor_total),
+        status: "entregue",
+      });
+      toast.success("Pedido marcado como pago e entregue");
+      setConfirmPagar(false);
+    } catch (e) {
+      toast.error("Erro ao atualizar", { description: (e as Error).message });
+    }
+  };
+
   const whatsappText = encodeURIComponent(
     [
       `Olá, ${pedido.nome_cliente}!`,
