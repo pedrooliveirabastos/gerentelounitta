@@ -127,6 +127,11 @@ function PedidoDetailPage() {
               </Button>
             </a>
           )}
+          {pedido.status !== "entregue" && (
+            <Button onClick={() => setConfirmPagar(true)} size="sm" className="gap-2 font-mono uppercase tracking-wider text-[0.7rem] bg-accent text-accent-foreground hover:bg-accent/90">
+              <CheckCircle className="h-3.5 w-3.5" strokeWidth={1.5} /> Pagar e entregar
+            </Button>
+          )}
           <Button onClick={() => setEditing(true)} size="sm" className="gap-2 font-mono uppercase tracking-wider text-[0.7rem]">
             <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} /> Editar
           </Button>
