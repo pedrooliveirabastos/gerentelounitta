@@ -233,7 +233,7 @@ function MonthlyChart({ data }: { data: { mes: string; receita: number; despesa:
               <div
                 className="w-1/2 bg-foreground transition-all"
                 style={{ height: `${(d.receita / max) * 100}%` }}
-                title={`Receita: ${brl(d.receita)}`}
+                title={`Faturamento: ${brl(d.receita)}`}
               />
               <div
                 className="w-1/2 bg-muted-foreground/40 transition-all"
