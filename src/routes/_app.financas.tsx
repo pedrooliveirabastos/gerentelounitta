@@ -134,7 +134,7 @@ function FinancasPage() {
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           icon={<TrendingUp className="h-4 w-4" strokeWidth={1.5} />}
-          label="Receita"
+          label="Faturamento"
           value={brl(recebido)}
           tone="positive"
         />
