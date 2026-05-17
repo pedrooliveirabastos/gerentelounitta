@@ -64,9 +64,8 @@ function PedidoDetailPage() {
         nome_produto: pedido.nome_produto,
         data_entrega: pedido.data_entrega,
         valor_recebido: Number(pedido.valor_total),
-        status: "entregue",
       });
-      toast.success("Pedido marcado como pago e entregue");
+      toast.success("Pedido marcado como pago");
       setConfirmPagar(false);
     } catch (e) {
       toast.error("Erro ao atualizar", { description: (e as Error).message });
@@ -127,9 +126,9 @@ function PedidoDetailPage() {
               </Button>
             </a>
           )}
-          {pedido.status !== "entregue" && (
+          {pedido.status_pagamento !== "pago" && (
             <Button onClick={() => setConfirmPagar(true)} size="sm" className="gap-2 font-mono uppercase tracking-wider text-[0.7rem] bg-accent text-accent-foreground hover:bg-accent/90">
-              <CheckCircle className="h-3.5 w-3.5" strokeWidth={1.5} /> Pagar e entregar
+              <CheckCircle className="h-3.5 w-3.5" strokeWidth={1.5} /> Pago
             </Button>
           )}
           <Button onClick={() => setEditing(true)} size="sm" className="gap-2 font-mono uppercase tracking-wider text-[0.7rem]">
@@ -198,9 +197,9 @@ function PedidoDetailPage() {
       <AlertDialog open={confirmPagar} onOpenChange={setConfirmPagar}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-display text-2xl">Pagar e entregar?</AlertDialogTitle>
+            <AlertDialogTitle className="font-display text-2xl">Marcar como pago?</AlertDialogTitle>
             <AlertDialogDescription className="font-serif text-base">
-              O valor recebido será ajustado para {brl(pedido.valor_total)} e o pedido será marcado como entregue.
+              O valor recebido será ajustado para {brl(pedido.valor_total)}.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
