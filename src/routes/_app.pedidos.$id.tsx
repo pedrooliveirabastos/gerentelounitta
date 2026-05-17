@@ -1,10 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { usePedido, useDeletePedido } from "@/lib/queries";
+import { usePedido, useDeletePedido, useUpsertPedido } from "@/lib/queries";
 import { brl, formatDateLong } from "@/lib/format";
 import { PedidoForm } from "@/components/PedidoForm";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Pencil, Trash2, MessageCircle } from "lucide-react";
+import { ArrowLeft, Pencil, Trash2, MessageCircle, CheckCircle } from "lucide-react";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
