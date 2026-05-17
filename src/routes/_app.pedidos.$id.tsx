@@ -1,10 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { usePedido, useDeletePedido } from "@/lib/queries";
+import { usePedido, useDeletePedido, useUpsertPedido } from "@/lib/queries";
 import { brl, formatDateLong } from "@/lib/format";
 import { PedidoForm } from "@/components/PedidoForm";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Pencil, Trash2, MessageCircle } from "lucide-react";
+import { ArrowLeft, Pencil, Trash2, MessageCircle, CheckCircle } from "lucide-react";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -25,8 +25,10 @@ function PedidoDetailPage() {
   const navigate = useNavigate();
   const { data: pedido, isLoading } = usePedido(id);
   const deleteMut = useDeletePedido();
+  const pagarMut = useUpsertPedido();
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmPagar, setConfirmPagar] = useState(false);
 
   if (isLoading) {
     return <p className="font-serif italic text-muted-foreground">carregando…</p>;
@@ -51,6 +53,23 @@ function PedidoDetailPage() {
       navigate({ to: "/pedidos" });
     } catch (e) {
       toast.error("Erro ao excluir", { description: (e as Error).message });
+    }
+  };
+
+  const handlePagar = async () => {
+    try {
+      await pagarMut.mutateAsync({
+        id: pedido.id,
+        nome_cliente: pedido.nome_cliente,
+        nome_produto: pedido.nome_produto,
+        data_entrega: pedido.data_entrega,
+        valor_recebido: Number(pedido.valor_total),
+        status: "entregue",
+      });
+      toast.success("Pedido marcado como pago e entregue");
+      setConfirmPagar(false);
+    } catch (e) {
+      toast.error("Erro ao atualizar", { description: (e as Error).message });
     }
   };
 
@@ -107,6 +126,11 @@ function PedidoDetailPage() {
                 <MessageCircle className="h-3.5 w-3.5" strokeWidth={1.5} /> WhatsApp
               </Button>
             </a>
+          )}
+          {pedido.status !== "entregue" && (
+            <Button onClick={() => setConfirmPagar(true)} size="sm" className="gap-2 font-mono uppercase tracking-wider text-[0.7rem] bg-accent text-accent-foreground hover:bg-accent/90">
+              <CheckCircle className="h-3.5 w-3.5" strokeWidth={1.5} /> Pagar e entregar
+            </Button>
           )}
           <Button onClick={() => setEditing(true)} size="sm" className="gap-2 font-mono uppercase tracking-wider text-[0.7rem]">
             <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} /> Editar
@@ -166,6 +190,23 @@ function PedidoDetailPage() {
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
               Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={confirmPagar} onOpenChange={setConfirmPagar}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-display text-2xl">Pagar e entregar?</AlertDialogTitle>
+            <AlertDialogDescription className="font-serif text-base">
+              O valor recebido será ajustado para {brl(pedido.valor_total)} e o pedido será marcado como entregue.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handlePagar} className="bg-accent text-accent-foreground hover:bg-accent/90">
+              Confirmar
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
