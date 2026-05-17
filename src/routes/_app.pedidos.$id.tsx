@@ -64,9 +64,8 @@ function PedidoDetailPage() {
         nome_produto: pedido.nome_produto,
         data_entrega: pedido.data_entrega,
         valor_recebido: Number(pedido.valor_total),
-        status: "entregue",
       });
-      toast.success("Pedido marcado como pago e entregue");
+      toast.success("Pedido marcado como pago");
       setConfirmPagar(false);
     } catch (e) {
       toast.error("Erro ao atualizar", { description: (e as Error).message });
