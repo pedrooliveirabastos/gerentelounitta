@@ -137,10 +137,26 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
       toast.error("Informe o cliente");
       return;
     }
-    if (!nomeProduto.trim()) {
-      toast.error("Informe o produto");
+    if (!tipo) {
+      toast.error("Selecione o tipo do pedido");
       return;
     }
+    if (tipo === "bolo" || tipo === "combo") {
+      if (!tamanho) { toast.error("Selecione o tamanho"); return; }
+    }
+    if (tipo === "bolo") {
+      if (!massa) { toast.error("Selecione a massa"); return; }
+      if (recheios.length === 0) { toast.error("Selecione ao menos um recheio"); return; }
+    }
+    if (tipo === "combo") {
+      if (recheios.length === 0) { toast.error("Selecione ao menos um recheio do bolo"); return; }
+    }
+    if (tipo === "doce") {
+      const q = Number(quantidade);
+      if (!Number.isFinite(q) || q <= 0) { toast.error("Informe a quantidade de doces"); return; }
+      if (!saborDoces) { toast.error("Selecione o sabor dos doces"); return; }
+    }
+
     if (!dataEntrega) {
       toast.error("Informe a data de entrega");
       return;
