@@ -49,6 +49,32 @@ const RECHEIOS = [
   "Nozes", "Ninho", "Nutella", "Quatro leites", "Coco queimado",
 ];
 
+function buildNomeProduto(p: {
+  tipo: string; tamanho: string; quantidade: string;
+  massa: string; saborDoces: string; recheios: string[];
+}): string {
+  if (p.tipo === "bolo") {
+    const parts = ["Bolo", p.tamanho, p.massa].filter(Boolean);
+    let s = parts.join(" ");
+    if (p.recheios.length === 1) s += ` · ${p.recheios[0]}`;
+    else if (p.recheios.length === 2) s += ` · ${p.recheios[0]} / ${p.recheios[1]}`;
+    return s || "Bolo";
+  }
+  if (p.tipo === "combo") {
+    const parts = [p.tamanho || "Combo"].filter(Boolean);
+    let s = parts.join(" ");
+    if (p.recheios.length === 1) s += ` · ${p.recheios[0]}`;
+    else if (p.recheios.length === 2) s += ` · ${p.recheios[0]} / ${p.recheios[1]}`;
+    return s;
+  }
+  if (p.tipo === "doce") {
+    const q = p.quantidade || "0";
+    return `${q}x ${p.saborDoces || "Doces"}`;
+  }
+  return "Pedido";
+}
+
+
 
 export function PedidoForm({ initial, onSaved, onCancel }: Props) {
   const isEdit = !!initial;
