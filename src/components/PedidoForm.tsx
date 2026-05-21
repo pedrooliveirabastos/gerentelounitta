@@ -61,11 +61,9 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
 
   // Financeiro
   const [valorTotal, setValorTotal] = useState(String(initial?.valor_total ?? ""));
-  const [valorCusto, setValorCusto] = useState(String(initial?.valor_custo ?? ""));
   const [valorSinal, setValorSinal] = useState(String(initial?.valor_sinal ?? ""));
   const [valorRecebido, setValorRecebido] = useState(String(initial?.valor_recebido ?? ""));
-  const [taxaEntrega, setTaxaEntrega] = useState(String(initial?.taxa_entrega ?? ""));
-  const [formaPagamento, setFormaPagamento] = useState(initial?.forma_pagamento ?? "");
+
 
   // Status / Entrega
   const [status, setStatus] = useState(initial?.status ?? "novo");
@@ -170,15 +168,13 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
         data_entrega: dataEntrega,
         hora_entrega: horaEntrega || null,
         valor_total: num(valorTotal),
-        valor_custo: num(valorCusto),
         valor_sinal: num(valorSinal),
         valor_recebido: num(valorRecebido),
-        taxa_entrega: num(taxaEntrega),
-        forma_pagamento: formaPagamento || null,
         status,
         tipo_entrega: tipoEntrega || null,
         endereco_entrega: enderecoEntrega.trim() || null,
         observacoes_internas: observacoesInternas.trim() || null,
+
       });
 
       toast.success(isEdit ? "Pedido atualizado" : "Pedido criado");
@@ -348,20 +344,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
           <Field label="Total recebido">
             <Input inputMode="decimal" value={valorRecebido} onChange={(e) => setValorRecebido(e.target.value)} className="bg-card font-mono text-base h-11" placeholder="0,00" />
           </Field>
-          <Field label="Custo dos insumos">
-            <Input inputMode="decimal" value={valorCusto} onChange={(e) => setValorCusto(e.target.value)} className="bg-card font-mono text-base h-11" placeholder="0,00" />
-          </Field>
-          <Field label="Taxa de entrega">
-            <Input inputMode="decimal" value={taxaEntrega} onChange={(e) => setTaxaEntrega(e.target.value)} className="bg-card font-mono text-base h-11" placeholder="0,00" />
-          </Field>
-          <Field label="Forma de pagamento">
-            <Select value={formaPagamento} onValueChange={setFormaPagamento}>
-              <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="—" /></SelectTrigger>
-              <SelectContent>
-                {FORMAS_PAGAMENTO.map((f) => <SelectItem key={f} value={f}>{f}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </Field>
+
         </div>
       </Section>
 
