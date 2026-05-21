@@ -61,11 +61,9 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
 
   // Financeiro
   const [valorTotal, setValorTotal] = useState(String(initial?.valor_total ?? ""));
-  const [valorCusto, setValorCusto] = useState(String(initial?.valor_custo ?? ""));
   const [valorSinal, setValorSinal] = useState(String(initial?.valor_sinal ?? ""));
   const [valorRecebido, setValorRecebido] = useState(String(initial?.valor_recebido ?? ""));
-  const [taxaEntrega, setTaxaEntrega] = useState(String(initial?.taxa_entrega ?? ""));
-  const [formaPagamento, setFormaPagamento] = useState(initial?.forma_pagamento ?? "");
+
 
   // Status / Entrega
   const [status, setStatus] = useState(initial?.status ?? "novo");
