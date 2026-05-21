@@ -168,15 +168,13 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
         data_entrega: dataEntrega,
         hora_entrega: horaEntrega || null,
         valor_total: num(valorTotal),
-        valor_custo: num(valorCusto),
         valor_sinal: num(valorSinal),
         valor_recebido: num(valorRecebido),
-        taxa_entrega: num(taxaEntrega),
-        forma_pagamento: formaPagamento || null,
         status,
         tipo_entrega: tipoEntrega || null,
         endereco_entrega: enderecoEntrega.trim() || null,
         observacoes_internas: observacoesInternas.trim() || null,
+
       });
 
       toast.success(isEdit ? "Pedido atualizado" : "Pedido criado");
