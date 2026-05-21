@@ -287,6 +287,9 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
               </SelectContent>
             </Select>
           </Field>
+          <Field label="Mensagem do topo">
+            <Input value={mensagemTopo} onChange={(e) => setMensagemTopo(e.target.value)} className="bg-card font-serif text-base h-11" />
+          </Field>
           <div className="sm:col-span-2">
             <Field label="Descrição">
               <Textarea value={descricao} onChange={(e) => setDescricao(e.target.value)} className="bg-card font-serif text-base min-h-[80px]" />
