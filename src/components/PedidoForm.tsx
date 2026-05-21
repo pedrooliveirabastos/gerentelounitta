@@ -115,7 +115,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
   const [status, setStatus] = useState(initial?.status ?? "novo");
   const [tipoEntrega, setTipoEntrega] = useState(initial?.tipo_entrega ?? "");
   const [enderecoEntrega, setEnderecoEntrega] = useState(initial?.endereco_entrega ?? "");
-  const [observacoesInternas, setObservacoesInternas] = useState(initial?.observacoes_internas ?? "");
+  
 
   const [submitting, setSubmitting] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
