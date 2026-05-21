@@ -28,6 +28,9 @@ const STATUS_OPTIONS = [
 const FORMAS_PAGAMENTO = ["Pix", "Dinheiro", "Cartão débito", "Cartão crédito", "Transferência", "Outro"];
 const TIPOS_ENTREGA = ["Retirada", "Entrega"];
 const COMPLEXIDADES = ["Simples", "Média", "Alta"];
+const TIPOS_PRODUTO = ["Bolo", "Bolo de festa", "Bolo no pote", "Cupcake", "Doces finos", "Brigadeiros", "Torta", "Kit festa", "Sobremesa", "Outro"];
+const TEMAS = ["Infantil", "Personagens", "Floral", "Minimalista", "Romântico", "Clássico", "Rústico", "Moderno", "Tropical", "Religioso", "Esportivo", "Corporativo", "Outro"];
+const OCASIOES = ["Aniversário infantil", "Aniversário adulto", "Casamento", "Noivado", "Chá de bebê", "Chá revelação", "Batizado", "Formatura", "Bodas", "Datas comemorativas", "Corporativo", "Outro"];
 
 export function PedidoForm({ initial, onSaved, onCancel }: Props) {
   const isEdit = !!initial;
