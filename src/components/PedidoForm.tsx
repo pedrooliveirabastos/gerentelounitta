@@ -470,10 +470,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
         </div>
       </Section>
 
-      {/* Observações */}
-      <Section title="Observações internas">
-        <Textarea value={observacoesInternas} onChange={(e) => setObservacoesInternas(e.target.value)} className="bg-card font-serif text-base min-h-[100px]" placeholder="Notas para você — não são enviadas ao cliente" />
-      </Section>
+
 
       <div className="flex items-center justify-end gap-3 pt-2 border-t border-border">
         {onCancel && (
