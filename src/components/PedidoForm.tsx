@@ -344,20 +344,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
           <Field label="Total recebido">
             <Input inputMode="decimal" value={valorRecebido} onChange={(e) => setValorRecebido(e.target.value)} className="bg-card font-mono text-base h-11" placeholder="0,00" />
           </Field>
-          <Field label="Custo dos insumos">
-            <Input inputMode="decimal" value={valorCusto} onChange={(e) => setValorCusto(e.target.value)} className="bg-card font-mono text-base h-11" placeholder="0,00" />
-          </Field>
-          <Field label="Taxa de entrega">
-            <Input inputMode="decimal" value={taxaEntrega} onChange={(e) => setTaxaEntrega(e.target.value)} className="bg-card font-mono text-base h-11" placeholder="0,00" />
-          </Field>
-          <Field label="Forma de pagamento">
-            <Select value={formaPagamento} onValueChange={setFormaPagamento}>
-              <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="—" /></SelectTrigger>
-              <SelectContent>
-                {FORMAS_PAGAMENTO.map((f) => <SelectItem key={f} value={f}>{f}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </Field>
+
         </div>
       </Section>
 
