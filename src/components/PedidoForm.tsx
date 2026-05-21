@@ -290,56 +290,110 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
       {/* Produto */}
       <Section title="Produto">
         <div className="grid sm:grid-cols-2 gap-3">
-          <Field label="Nome do produto" required>
-            <Input value={nomeProduto} onChange={(e) => setNomeProduto(e.target.value)} className="bg-card font-serif text-base h-11" placeholder="Bolo, brigadeiros…" />
-          </Field>
-          <Field label="Tipo">
-            <Select value={tipoProduto} onValueChange={setTipoProduto}>
+          <Field label="Pedido" required>
+            <Select
+              value={tipo}
+              onValueChange={(v) => {
+                setTipo(v as "bolo" | "doce" | "combo");
+                setTamanho(""); setQuantidade(""); setMassa(""); setSaborDoces(""); setRecheios([]);
+              }}
+            >
               <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="—" /></SelectTrigger>
               <SelectContent>
-                {TIPOS_PRODUTO.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                {TIPOS_PEDIDO.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Tema">
-            <Select value={tema} onValueChange={setTema}>
-              <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="—" /></SelectTrigger>
-              <SelectContent>
-                {TEMAS.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="Ocasião">
-            <Select value={ocasiao} onValueChange={setOcasiao}>
-              <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="—" /></SelectTrigger>
-              <SelectContent>
-                {OCASIOES.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="Complexidade">
-            <Select value={complexidade} onValueChange={setComplexidade}>
-              <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="—" /></SelectTrigger>
-              <SelectContent>
-                {COMPLEXIDADES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="Mensagem do topo">
-            <Input value={mensagemTopo} onChange={(e) => setMensagemTopo(e.target.value)} className="bg-card font-serif text-base h-11" />
-          </Field>
-          <div className="sm:col-span-2">
-            <Field label="Descrição">
-              <Textarea value={descricao} onChange={(e) => setDescricao(e.target.value)} className="bg-card font-serif text-base min-h-[80px]" />
+
+          {(tipo === "bolo" || tipo === "combo") && (
+            <Field label="Tamanho" required>
+              <Select value={tamanho} onValueChange={setTamanho}>
+                <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="—" /></SelectTrigger>
+                <SelectContent>
+                  {(tipo === "bolo" ? TAMANHOS_BOLO : TAMANHOS_COMBO).map((t) => (
+                    <SelectItem key={t} value={t}>{t}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </Field>
-          </div>
-          <div className="sm:col-span-2">
-            <Field label="Link de referência (imagem/inspiração)">
-              <Input value={referenciaImagem} onChange={(e) => setReferenciaImagem(e.target.value)} className="bg-card font-serif text-base h-11" placeholder="https://…" />
+          )}
+
+          {tipo === "doce" && (
+            <Field label="Quantidade" required>
+              <Input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                value={quantidade}
+                onChange={(e) => setQuantidade(e.target.value.replace(/\D/g, ""))}
+                className="bg-card font-mono text-base h-11"
+                placeholder="0"
+              />
             </Field>
-          </div>
+          )}
+
+          {tipo === "bolo" && (
+            <Field label="Massa" required>
+              <Select value={massa} onValueChange={setMassa}>
+                <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="—" /></SelectTrigger>
+                <SelectContent>
+                  {MASSAS.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </Field>
+          )}
+
+          {tipo === "doce" && (
+            <Field label="Sabor dos doces" required>
+              <Select value={saborDoces} onValueChange={setSaborDoces}>
+                <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="—" /></SelectTrigger>
+                <SelectContent>
+                  {SABORES_DOCES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </Field>
+          )}
+
+          {(tipo === "bolo" || tipo === "combo") && (
+            <div className="sm:col-span-2">
+              <Field label={`Recheio ${tipo === "combo" ? "do bolo " : ""}(máx. 2 — 1 = inteiro · 2 = metade/metade)`} required>
+                <div className="surface-card p-3 grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {RECHEIOS.map((r) => {
+                    const checked = recheios.includes(r);
+                    const disabled = !checked && recheios.length >= 2;
+                    return (
+                      <label
+                        key={r}
+                        className={cn(
+                          "flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer transition-colors",
+                          checked ? "bg-secondary/60" : "hover:bg-secondary/30",
+                          disabled && "opacity-40 cursor-not-allowed",
+                        )}
+                      >
+                        <Checkbox
+                          checked={checked}
+                          disabled={disabled}
+                          onCheckedChange={(v) => {
+                            if (v) setRecheios((prev) => prev.length < 2 ? [...prev, r] : prev);
+                            else setRecheios((prev) => prev.filter((x) => x !== r));
+                          }}
+                        />
+                        <span className="font-serif text-sm">{r}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+                {recheios.length > 0 && (
+                  <p className="mt-2 font-mono text-[0.65rem] uppercase tracking-[0.16em] text-muted-foreground">
+                    {recheios.length === 1 ? `Recheio único: ${recheios[0]}` : `Metade ${recheios[0]} · metade ${recheios[1]}`}
+                  </p>
+                )}
+              </Field>
+            </div>
+          )}
         </div>
       </Section>
+
 
       {/* Data e entrega */}
       <Section title="Data e entrega">
