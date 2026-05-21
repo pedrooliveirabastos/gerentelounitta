@@ -7,9 +7,11 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+
 
 interface Props {
   initial?: Pedido;
@@ -27,10 +29,52 @@ const STATUS_OPTIONS = [
 
 const FORMAS_PAGAMENTO = ["Pix", "Dinheiro", "Cartão débito", "Cartão crédito", "Transferência", "Outro"];
 const TIPOS_ENTREGA = ["Retirada", "Entrega"];
-const COMPLEXIDADES = ["Simples", "Média", "Alta"];
-const TIPOS_PRODUTO = ["Bolo", "Bolo de festa", "Bolo no pote", "Cupcake", "Doces finos", "Brigadeiros", "Torta", "Kit festa", "Sobremesa", "Outro"];
-const TEMAS = ["Infantil", "Personagens", "Floral", "Minimalista", "Romântico", "Clássico", "Rústico", "Moderno", "Tropical", "Religioso", "Esportivo", "Corporativo", "Outro"];
-const OCASIOES = ["Aniversário infantil", "Aniversário adulto", "Casamento", "Noivado", "Chá de bebê", "Chá revelação", "Batizado", "Formatura", "Bodas", "Datas comemorativas", "Corporativo", "Outro"];
+
+const TIPOS_PEDIDO = [
+  { value: "bolo", label: "Bolo" },
+  { value: "doce", label: "Doce" },
+  { value: "combo", label: "Combo" },
+];
+const TAMANHOS_BOLO = ["P", "M", "G"];
+const TAMANHOS_COMBO = ["Combo P", "Combo M", "Combo G"];
+const MASSAS = ["Baunilha", "Chocolate"];
+const SABORES_DOCES = [
+  "Brigadeiro tradicional", "Brigadeiro branco", "Casadinho", "Beijinho",
+  "Oreo", "Paçoca", "Coco queimado", "Pistache", "Ninho com Nutella",
+  "Nozes", "Churros",
+];
+const RECHEIOS = [
+  "Chocolate ao leite", "Chocolate branco", "Geleia de frutas vermelhas",
+  "Geleia de morango", "Coco", "Doce de leite", "Oreo", "Pistache",
+  "Nozes", "Ninho", "Nutella", "Quatro leites", "Coco queimado",
+];
+
+function buildNomeProduto(p: {
+  tipo: string; tamanho: string; quantidade: string;
+  massa: string; saborDoces: string; recheios: string[];
+}): string {
+  if (p.tipo === "bolo") {
+    const parts = ["Bolo", p.tamanho, p.massa].filter(Boolean);
+    let s = parts.join(" ");
+    if (p.recheios.length === 1) s += ` · ${p.recheios[0]}`;
+    else if (p.recheios.length === 2) s += ` · ${p.recheios[0]} / ${p.recheios[1]}`;
+    return s || "Bolo";
+  }
+  if (p.tipo === "combo") {
+    const parts = [p.tamanho || "Combo"].filter(Boolean);
+    let s = parts.join(" ");
+    if (p.recheios.length === 1) s += ` · ${p.recheios[0]}`;
+    else if (p.recheios.length === 2) s += ` · ${p.recheios[0]} / ${p.recheios[1]}`;
+    return s;
+  }
+  if (p.tipo === "doce") {
+    const q = p.quantidade || "0";
+    return `${q}x ${p.saborDoces || "Doces"}`;
+  }
+  return "Pedido";
+}
+
+
 
 export function PedidoForm({ initial, onSaved, onCancel }: Props) {
   const isEdit = !!initial;
@@ -46,14 +90,16 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
   const [showSuggestions, setShowSuggestions] = useState(false);
 
   // Produto
-  const [tipoProduto, setTipoProduto] = useState(initial?.tipo_produto ?? "");
-  const [nomeProduto, setNomeProduto] = useState(initial?.nome_produto ?? "");
-  const [descricao, setDescricao] = useState(initial?.descricao ?? "");
-  const [tema, setTema] = useState(initial?.tema ?? "");
-  const [ocasiao, setOcasiao] = useState(initial?.ocasiao ?? "");
-  const [mensagemTopo, setMensagemTopo] = useState(initial?.mensagem_topo ?? "");
-  const [referenciaImagem, setReferenciaImagem] = useState(initial?.referencia_imagem ?? "");
-  const [complexidade, setComplexidade] = useState(initial?.complexidade ?? "");
+  const initialTipo = (initial?.tipo_produto ?? "").toLowerCase();
+  const [tipo, setTipo] = useState<"bolo" | "doce" | "combo" | "">(
+    initialTipo === "bolo" || initialTipo === "doce" || initialTipo === "combo" ? initialTipo : ""
+  );
+  const [tamanho, setTamanho] = useState(initial?.tamanho ?? "");
+  const [quantidade, setQuantidade] = useState(initial?.quantidade != null ? String(initial.quantidade) : "");
+  const [massa, setMassa] = useState(initial?.massa ?? "");
+  const [saborDoces, setSaborDoces] = useState(initial?.sabor_doces ?? "");
+  const [recheios, setRecheios] = useState<string[]>(initial?.recheios ?? []);
+
 
   // Datas
   const [dataEntrega, setDataEntrega] = useState(initial?.data_entrega ?? new Date().toISOString().slice(0, 10));
@@ -117,10 +163,26 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
       toast.error("Informe o cliente");
       return;
     }
-    if (!nomeProduto.trim()) {
-      toast.error("Informe o produto");
+    if (!tipo) {
+      toast.error("Selecione o tipo do pedido");
       return;
     }
+    if (tipo === "bolo" || tipo === "combo") {
+      if (!tamanho) { toast.error("Selecione o tamanho"); return; }
+    }
+    if (tipo === "bolo") {
+      if (!massa) { toast.error("Selecione a massa"); return; }
+      if (recheios.length === 0) { toast.error("Selecione ao menos um recheio"); return; }
+    }
+    if (tipo === "combo") {
+      if (recheios.length === 0) { toast.error("Selecione ao menos um recheio do bolo"); return; }
+    }
+    if (tipo === "doce") {
+      const q = Number(quantidade);
+      if (!Number.isFinite(q) || q <= 0) { toast.error("Informe a quantidade de doces"); return; }
+      if (!saborDoces) { toast.error("Selecione o sabor dos doces"); return; }
+    }
+
     if (!dataEntrega) {
       toast.error("Informe a data de entrega");
       return;
@@ -157,14 +219,20 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
         cliente_id: finalClienteId,
         nome_cliente: clienteNome.trim(),
         telefone_cliente: clienteTelefone.trim() || null,
-        tipo_produto: tipoProduto.trim() || null,
-        nome_produto: nomeProduto.trim(),
-        descricao: descricao.trim() || null,
-        tema: tema.trim() || null,
-        ocasiao: ocasiao.trim() || null,
-        mensagem_topo: mensagemTopo.trim() || null,
-        referencia_imagem: referenciaImagem.trim() || null,
-        complexidade: complexidade || null,
+        tipo_produto: tipo ? tipo.charAt(0).toUpperCase() + tipo.slice(1) : null,
+        nome_produto: buildNomeProduto({ tipo, tamanho, quantidade, massa, saborDoces, recheios }),
+        tamanho: (tipo === "bolo" || tipo === "combo") ? tamanho || null : null,
+        quantidade: tipo === "doce" ? Number(quantidade) || null : null,
+        massa: tipo === "bolo" ? massa || null : null,
+        sabor_doces: tipo === "doce" ? saborDoces || null : null,
+        recheios: (tipo === "bolo" || tipo === "combo") ? (recheios.length ? recheios : null) : null,
+        descricao: null,
+        tema: null,
+        ocasiao: null,
+        mensagem_topo: null,
+        referencia_imagem: null,
+        complexidade: null,
+
         data_entrega: dataEntrega,
         hora_entrega: horaEntrega || null,
         valor_total: num(valorTotal),
@@ -248,56 +316,110 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
       {/* Produto */}
       <Section title="Produto">
         <div className="grid sm:grid-cols-2 gap-3">
-          <Field label="Nome do produto" required>
-            <Input value={nomeProduto} onChange={(e) => setNomeProduto(e.target.value)} className="bg-card font-serif text-base h-11" placeholder="Bolo, brigadeiros…" />
-          </Field>
-          <Field label="Tipo">
-            <Select value={tipoProduto} onValueChange={setTipoProduto}>
+          <Field label="Pedido" required>
+            <Select
+              value={tipo}
+              onValueChange={(v) => {
+                setTipo(v as "bolo" | "doce" | "combo");
+                setTamanho(""); setQuantidade(""); setMassa(""); setSaborDoces(""); setRecheios([]);
+              }}
+            >
               <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="—" /></SelectTrigger>
               <SelectContent>
-                {TIPOS_PRODUTO.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                {TIPOS_PEDIDO.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Tema">
-            <Select value={tema} onValueChange={setTema}>
-              <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="—" /></SelectTrigger>
-              <SelectContent>
-                {TEMAS.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="Ocasião">
-            <Select value={ocasiao} onValueChange={setOcasiao}>
-              <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="—" /></SelectTrigger>
-              <SelectContent>
-                {OCASIOES.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="Complexidade">
-            <Select value={complexidade} onValueChange={setComplexidade}>
-              <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="—" /></SelectTrigger>
-              <SelectContent>
-                {COMPLEXIDADES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="Mensagem do topo">
-            <Input value={mensagemTopo} onChange={(e) => setMensagemTopo(e.target.value)} className="bg-card font-serif text-base h-11" />
-          </Field>
-          <div className="sm:col-span-2">
-            <Field label="Descrição">
-              <Textarea value={descricao} onChange={(e) => setDescricao(e.target.value)} className="bg-card font-serif text-base min-h-[80px]" />
+
+          {(tipo === "bolo" || tipo === "combo") && (
+            <Field label="Tamanho" required>
+              <Select value={tamanho} onValueChange={setTamanho}>
+                <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="—" /></SelectTrigger>
+                <SelectContent>
+                  {(tipo === "bolo" ? TAMANHOS_BOLO : TAMANHOS_COMBO).map((t) => (
+                    <SelectItem key={t} value={t}>{t}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </Field>
-          </div>
-          <div className="sm:col-span-2">
-            <Field label="Link de referência (imagem/inspiração)">
-              <Input value={referenciaImagem} onChange={(e) => setReferenciaImagem(e.target.value)} className="bg-card font-serif text-base h-11" placeholder="https://…" />
+          )}
+
+          {tipo === "doce" && (
+            <Field label="Quantidade" required>
+              <Input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                value={quantidade}
+                onChange={(e) => setQuantidade(e.target.value.replace(/\D/g, ""))}
+                className="bg-card font-mono text-base h-11"
+                placeholder="0"
+              />
             </Field>
-          </div>
+          )}
+
+          {tipo === "bolo" && (
+            <Field label="Massa" required>
+              <Select value={massa} onValueChange={setMassa}>
+                <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="—" /></SelectTrigger>
+                <SelectContent>
+                  {MASSAS.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </Field>
+          )}
+
+          {tipo === "doce" && (
+            <Field label="Sabor dos doces" required>
+              <Select value={saborDoces} onValueChange={setSaborDoces}>
+                <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="—" /></SelectTrigger>
+                <SelectContent>
+                  {SABORES_DOCES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </Field>
+          )}
+
+          {(tipo === "bolo" || tipo === "combo") && (
+            <div className="sm:col-span-2">
+              <Field label={`Recheio ${tipo === "combo" ? "do bolo " : ""}(máx. 2 — 1 = inteiro · 2 = metade/metade)`} required>
+                <div className="surface-card p-3 grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {RECHEIOS.map((r) => {
+                    const checked = recheios.includes(r);
+                    const disabled = !checked && recheios.length >= 2;
+                    return (
+                      <label
+                        key={r}
+                        className={cn(
+                          "flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer transition-colors",
+                          checked ? "bg-secondary/60" : "hover:bg-secondary/30",
+                          disabled && "opacity-40 cursor-not-allowed",
+                        )}
+                      >
+                        <Checkbox
+                          checked={checked}
+                          disabled={disabled}
+                          onCheckedChange={(v) => {
+                            if (v) setRecheios((prev) => prev.length < 2 ? [...prev, r] : prev);
+                            else setRecheios((prev) => prev.filter((x) => x !== r));
+                          }}
+                        />
+                        <span className="font-serif text-sm">{r}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+                {recheios.length > 0 && (
+                  <p className="mt-2 font-mono text-[0.65rem] uppercase tracking-[0.16em] text-muted-foreground">
+                    {recheios.length === 1 ? `Recheio único: ${recheios[0]}` : `Metade ${recheios[0]} · metade ${recheios[1]}`}
+                  </p>
+                )}
+              </Field>
+            </div>
+          )}
         </div>
       </Section>
+
 
       {/* Data e entrega */}
       <Section title="Data e entrega">
