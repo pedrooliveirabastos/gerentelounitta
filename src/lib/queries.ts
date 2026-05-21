@@ -38,8 +38,14 @@ export interface Pedido {
   taxa_entrega: number;
   observacoes_internas: string | null;
   complexidade: string | null;
+  tamanho: string | null;
+  quantidade: number | null;
+  massa: string | null;
+  sabor_doces: string | null;
+  recheios: string[] | null;
   created_at: string;
   updated_at: string;
+
 }
 
 export interface Transacao {
