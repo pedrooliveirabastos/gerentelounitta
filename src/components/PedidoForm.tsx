@@ -29,10 +29,26 @@ const STATUS_OPTIONS = [
 
 const FORMAS_PAGAMENTO = ["Pix", "Dinheiro", "Cartão débito", "Cartão crédito", "Transferência", "Outro"];
 const TIPOS_ENTREGA = ["Retirada", "Entrega"];
-const COMPLEXIDADES = ["Simples", "Média", "Alta"];
-const TIPOS_PRODUTO = ["Bolo", "Bolo de festa", "Bolo no pote", "Cupcake", "Doces finos", "Brigadeiros", "Torta", "Kit festa", "Sobremesa", "Outro"];
-const TEMAS = ["Infantil", "Personagens", "Floral", "Minimalista", "Romântico", "Clássico", "Rústico", "Moderno", "Tropical", "Religioso", "Esportivo", "Corporativo", "Outro"];
-const OCASIOES = ["Aniversário infantil", "Aniversário adulto", "Casamento", "Noivado", "Chá de bebê", "Chá revelação", "Batizado", "Formatura", "Bodas", "Datas comemorativas", "Corporativo", "Outro"];
+
+const TIPOS_PEDIDO = [
+  { value: "bolo", label: "Bolo" },
+  { value: "doce", label: "Doce" },
+  { value: "combo", label: "Combo" },
+];
+const TAMANHOS_BOLO = ["P", "M", "G"];
+const TAMANHOS_COMBO = ["Combo P", "Combo M", "Combo G"];
+const MASSAS = ["Baunilha", "Chocolate"];
+const SABORES_DOCES = [
+  "Brigadeiro tradicional", "Brigadeiro branco", "Casadinho", "Beijinho",
+  "Oreo", "Paçoca", "Coco queimado", "Pistache", "Ninho com Nutella",
+  "Nozes", "Churros",
+];
+const RECHEIOS = [
+  "Chocolate ao leite", "Chocolate branco", "Geleia de frutas vermelhas",
+  "Geleia de morango", "Coco", "Doce de leite", "Oreo", "Pistache",
+  "Nozes", "Ninho", "Nutella", "Quatro leites", "Coco queimado",
+];
+
 
 export function PedidoForm({ initial, onSaved, onCancel }: Props) {
   const isEdit = !!initial;
