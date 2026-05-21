@@ -55,14 +55,19 @@ export type Database = {
           forma_pagamento: string | null
           hora_entrega: string | null
           id: string
+          massa: string | null
           mensagem_topo: string | null
           nome_cliente: string
           nome_produto: string
           observacoes_internas: string | null
           ocasiao: string | null
+          quantidade: number | null
+          recheios: string[] | null
           referencia_imagem: string | null
+          sabor_doces: string | null
           status: string
           status_pagamento: string
+          tamanho: string | null
           taxa_entrega: number
           telefone_cliente: string | null
           tema: string | null
@@ -85,14 +90,19 @@ export type Database = {
           forma_pagamento?: string | null
           hora_entrega?: string | null
           id?: string
+          massa?: string | null
           mensagem_topo?: string | null
           nome_cliente: string
           nome_produto: string
           observacoes_internas?: string | null
           ocasiao?: string | null
+          quantidade?: number | null
+          recheios?: string[] | null
           referencia_imagem?: string | null
+          sabor_doces?: string | null
           status?: string
           status_pagamento?: string
+          tamanho?: string | null
           taxa_entrega?: number
           telefone_cliente?: string | null
           tema?: string | null
@@ -115,14 +125,19 @@ export type Database = {
           forma_pagamento?: string | null
           hora_entrega?: string | null
           id?: string
+          massa?: string | null
           mensagem_topo?: string | null
           nome_cliente?: string
           nome_produto?: string
           observacoes_internas?: string | null
           ocasiao?: string | null
+          quantidade?: number | null
+          recheios?: string[] | null
           referencia_imagem?: string | null
+          sabor_doces?: string | null
           status?: string
           status_pagamento?: string
+          tamanho?: string | null
           taxa_entrega?: number
           telefone_cliente?: string | null
           tema?: string | null
