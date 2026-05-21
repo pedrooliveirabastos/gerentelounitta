@@ -115,7 +115,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
   const [status, setStatus] = useState(initial?.status ?? "novo");
   const [tipoEntrega, setTipoEntrega] = useState(initial?.tipo_entrega ?? "");
   const [enderecoEntrega, setEnderecoEntrega] = useState(initial?.endereco_entrega ?? "");
-  const [observacoesInternas, setObservacoesInternas] = useState(initial?.observacoes_internas ?? "");
+  
 
   const [submitting, setSubmitting] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -241,7 +241,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
         status,
         tipo_entrega: tipoEntrega || null,
         endereco_entrega: enderecoEntrega.trim() || null,
-        observacoes_internas: observacoesInternas.trim() || null,
+        observacoes_internas: null,
 
       });
 
@@ -470,10 +470,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
         </div>
       </Section>
 
-      {/* Observações */}
-      <Section title="Observações internas">
-        <Textarea value={observacoesInternas} onChange={(e) => setObservacoesInternas(e.target.value)} className="bg-card font-serif text-base min-h-[100px]" placeholder="Notas para você — não são enviadas ao cliente" />
-      </Section>
+
 
       <div className="flex items-center justify-end gap-3 pt-2 border-t border-border">
         {onCancel && (
