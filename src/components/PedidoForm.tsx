@@ -64,14 +64,16 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
   const [showSuggestions, setShowSuggestions] = useState(false);
 
   // Produto
-  const [tipoProduto, setTipoProduto] = useState(initial?.tipo_produto ?? "");
-  const [nomeProduto, setNomeProduto] = useState(initial?.nome_produto ?? "");
-  const [descricao, setDescricao] = useState(initial?.descricao ?? "");
-  const [tema, setTema] = useState(initial?.tema ?? "");
-  const [ocasiao, setOcasiao] = useState(initial?.ocasiao ?? "");
-  const [mensagemTopo, setMensagemTopo] = useState(initial?.mensagem_topo ?? "");
-  const [referenciaImagem, setReferenciaImagem] = useState(initial?.referencia_imagem ?? "");
-  const [complexidade, setComplexidade] = useState(initial?.complexidade ?? "");
+  const initialTipo = (initial?.tipo_produto ?? "").toLowerCase();
+  const [tipo, setTipo] = useState<"bolo" | "doce" | "combo" | "">(
+    initialTipo === "bolo" || initialTipo === "doce" || initialTipo === "combo" ? initialTipo : ""
+  );
+  const [tamanho, setTamanho] = useState(initial?.tamanho ?? "");
+  const [quantidade, setQuantidade] = useState(initial?.quantidade != null ? String(initial.quantidade) : "");
+  const [massa, setMassa] = useState(initial?.massa ?? "");
+  const [saborDoces, setSaborDoces] = useState(initial?.sabor_doces ?? "");
+  const [recheios, setRecheios] = useState<string[]>(initial?.recheios ?? []);
+
 
   // Datas
   const [dataEntrega, setDataEntrega] = useState(initial?.data_entrega ?? new Date().toISOString().slice(0, 10));
