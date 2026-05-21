@@ -241,7 +241,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
         status,
         tipo_entrega: tipoEntrega || null,
         endereco_entrega: enderecoEntrega.trim() || null,
-        observacoes_internas: observacoesInternas.trim() || null,
+        observacoes_internas: null,
 
       });
 
