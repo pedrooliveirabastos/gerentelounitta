@@ -256,16 +256,28 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
             <Input value={nomeProduto} onChange={(e) => setNomeProduto(e.target.value)} className="bg-card font-serif text-base h-11" placeholder="Bolo, brigadeiros…" />
           </Field>
           <Field label="Tipo">
-            <Input value={tipoProduto} onChange={(e) => setTipoProduto(e.target.value)} className="bg-card font-serif text-base h-11" placeholder="Bolo de festa, doces finos…" />
+            <Select value={tipoProduto} onValueChange={setTipoProduto}>
+              <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="—" /></SelectTrigger>
+              <SelectContent>
+                {TIPOS_PRODUTO.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+              </SelectContent>
+            </Select>
           </Field>
           <Field label="Tema">
-            <Input value={tema} onChange={(e) => setTema(e.target.value)} className="bg-card font-serif text-base h-11" />
+            <Select value={tema} onValueChange={setTema}>
+              <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="—" /></SelectTrigger>
+              <SelectContent>
+                {TEMAS.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+              </SelectContent>
+            </Select>
           </Field>
           <Field label="Ocasião">
-            <Input value={ocasiao} onChange={(e) => setOcasiao(e.target.value)} className="bg-card font-serif text-base h-11" />
-          </Field>
-          <Field label="Mensagem do topo">
-            <Input value={mensagemTopo} onChange={(e) => setMensagemTopo(e.target.value)} className="bg-card font-serif text-base h-11" />
+            <Select value={ocasiao} onValueChange={setOcasiao}>
+              <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="—" /></SelectTrigger>
+              <SelectContent>
+                {OCASIOES.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+              </SelectContent>
+            </Select>
           </Field>
           <Field label="Complexidade">
             <Select value={complexidade} onValueChange={setComplexidade}>
