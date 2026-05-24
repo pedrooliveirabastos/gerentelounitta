@@ -39,13 +39,13 @@ const TAMANHOS_BOLO = ["P", "M", "G"];
 const TAMANHOS_COMBO = ["Combo P", "Combo M", "Combo G"];
 const MASSAS = ["Baunilha", "Chocolate"];
 const SABORES_DOCES = [
-  "Brigadeiro tradicional", "Brigadeiro branco", "Casadinho", "Beijinho",
+  "Brigadeiro tradicional", "Brigadeiro branco", "Brigadeiro de cacau", "Casadinho", "Beijinho",
   "Oreo", "Paçoca", "Coco queimado", "Pistache", "Ninho com Nutella",
   "Nozes", "Churros",
 ];
 const RECHEIOS = [
   "Chocolate ao leite", "Chocolate branco", "Geleia de frutas vermelhas",
-  "Geleia de morango", "Coco", "Doce de leite", "Oreo", "Pistache",
+  "Geleia de morango", "Coco", "Doce de leite", "Brigadeiro de cacau", "Oreo", "Pistache",
   "Nozes", "Ninho", "Nutella", "Quatro leites", "Coco queimado",
 ];
 
