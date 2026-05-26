@@ -46,7 +46,12 @@ export const endOfMonth = (d = new Date()) => {
   return new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59, 999);
 };
 
-export const toISODate = (d: Date) => d.toISOString().slice(0, 10);
+export const toISODate = (d: Date) => {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+};
 
 /** Formata centavos (number inteiro) como "1.234,56" — sem prefixo R$. */
 export const formatCentsBR = (cents: number): string => {
