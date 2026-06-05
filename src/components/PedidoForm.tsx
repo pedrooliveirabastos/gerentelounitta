@@ -264,7 +264,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
         quantidade: tipo === "doce"
           ? itensDoces.filter((i) => i.sabor).reduce((sum, i) => sum + (Number(i.quantidade) || 0), 0) || null
           : null,
-        massa: tipo === "bolo" ? massa || null : null,
+        massa: (tipo === "bolo" || tipo === "combo") ? massa || null : null,
         sabor_doces: tipo === "doce" ? serializeItensDoces(itensDoces) || null : null,
 
         recheios: (tipo === "bolo" || tipo === "combo") ? (recheios.length ? recheios : null) : null,
