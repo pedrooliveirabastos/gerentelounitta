@@ -34,6 +34,7 @@ const TIPOS_PEDIDO = [
   { value: "bolo", label: "Bolo" },
   { value: "doce", label: "Doce" },
   { value: "combo", label: "Combo" },
+  { value: "bolo_doces", label: "Bolo + Doces" },
 ];
 const TAMANHOS_BOLO = ["P", "M", "G"];
 const TAMANHOS_COMBO = ["Combo P", "Combo M", "Combo G"];
@@ -100,6 +101,15 @@ function buildNomeProduto(p: {
     const q = p.quantidade || "0";
     return `${q}x ${p.saborDoces || "Doces"}`;
   }
+  if (p.tipo === "bolo_doces") {
+    const boloParts = ["Bolo", p.tamanho, p.massa].filter(Boolean);
+    let bolo = boloParts.join(" ");
+    if (p.recheios.length === 1) bolo += ` · ${p.recheios[0]}`;
+    else if (p.recheios.length === 2) bolo += ` · ${p.recheios[0]} / ${p.recheios[1]}`;
+    const itens = (p.itensDoces ?? []).filter((i) => i.sabor && Number(i.quantidade) > 0);
+    const doces = itens.length > 0 ? itens.map((i) => `${i.quantidade}x ${i.sabor}`).join(" + ") : "";
+    return [bolo || "Bolo", doces].filter(Boolean).join(" + ");
+  }
   return "Pedido";
 }
 
@@ -120,9 +130,9 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
   const [showSuggestions, setShowSuggestions] = useState(false);
 
   // Produto
-  const initialTipo = (initial?.tipo_produto ?? "").toLowerCase();
-  const [tipo, setTipo] = useState<"bolo" | "doce" | "combo" | "">(
-    initialTipo === "bolo" || initialTipo === "doce" || initialTipo === "combo" ? initialTipo : ""
+  const initialTipo = (initial?.tipo_produto ?? "").toLowerCase().replace(/\s*\+\s*/g, "_").replace(/\s+/g, "_");
+  const [tipo, setTipo] = useState<"bolo" | "doce" | "combo" | "bolo_doces" | "">(
+    initialTipo === "bolo" || initialTipo === "doce" || initialTipo === "combo" || initialTipo === "bolo_doces" ? initialTipo : ""
   );
   const [tamanho, setTamanho] = useState(initial?.tamanho ?? "");
   const [quantidade, setQuantidade] = useState(initial?.quantidade != null ? String(initial.quantidade) : "");
@@ -130,7 +140,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
   const [saborDoces, setSaborDoces] = useState(initial?.sabor_doces ?? "");
   const [recheios, setRecheios] = useState<string[]>(initial?.recheios ?? []);
   const [itensDoces, setItensDoces] = useState<ItemDoce[]>(
-    initial?.tipo_produto?.toLowerCase() === "doce"
+    initialTipo === "doce" || initialTipo === "bolo_doces"
       ? parseItensDoces(initial?.sabor_doces, initial?.quantidade)
       : [{ sabor: "", quantidade: "" }]
   );
@@ -203,7 +213,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
       toast.error("Selecione o tipo do pedido");
       return;
     }
-    if (tipo === "bolo" || tipo === "combo") {
+    if (tipo === "bolo" || tipo === "combo" || tipo === "bolo_doces") {
       if (!tamanho) { toast.error("Selecione o tamanho"); return; }
     }
     if (tipo === "bolo") {
@@ -214,7 +224,11 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
       if (!massa) { toast.error("Selecione a massa do bolo"); return; }
       if (recheios.length === 0) { toast.error("Selecione ao menos um recheio do bolo"); return; }
     }
-    if (tipo === "doce") {
+    if (tipo === "bolo_doces") {
+      if (!massa) { toast.error("Selecione a massa do bolo"); return; }
+      if (recheios.length === 0) { toast.error("Selecione ao menos um recheio do bolo"); return; }
+    }
+    if (tipo === "doce" || tipo === "bolo_doces") {
       const itens = itensDoces.filter((i) => i.sabor && Number(i.quantidade) > 0);
       if (itens.length === 0) { toast.error("Adicione ao menos um sabor com quantidade"); return; }
       const dup = itens.map((i) => i.sabor).find((s, i, arr) => arr.indexOf(s) !== i);
@@ -258,16 +272,16 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
         cliente_id: finalClienteId,
         nome_cliente: clienteNome.trim(),
         telefone_cliente: clienteTelefone.trim() || null,
-        tipo_produto: tipo ? tipo.charAt(0).toUpperCase() + tipo.slice(1) : null,
+        tipo_produto: tipo === "bolo_doces" ? "Bolo + Doces" : (tipo ? tipo.charAt(0).toUpperCase() + tipo.slice(1) : null),
         nome_produto: buildNomeProduto({ tipo, tamanho, quantidade, massa, saborDoces, recheios, itensDoces }),
-        tamanho: (tipo === "bolo" || tipo === "combo") ? tamanho || null : null,
-        quantidade: tipo === "doce"
+        tamanho: (tipo === "bolo" || tipo === "combo" || tipo === "bolo_doces") ? tamanho || null : null,
+        quantidade: (tipo === "doce" || tipo === "bolo_doces")
           ? itensDoces.filter((i) => i.sabor).reduce((sum, i) => sum + (Number(i.quantidade) || 0), 0) || null
           : null,
-        massa: (tipo === "bolo" || tipo === "combo") ? massa || null : null,
-        sabor_doces: tipo === "doce" ? serializeItensDoces(itensDoces) || null : null,
+        massa: (tipo === "bolo" || tipo === "combo" || tipo === "bolo_doces") ? massa || null : null,
+        sabor_doces: (tipo === "doce" || tipo === "bolo_doces") ? serializeItensDoces(itensDoces) || null : null,
 
-        recheios: (tipo === "bolo" || tipo === "combo") ? (recheios.length ? recheios : null) : null,
+        recheios: (tipo === "bolo" || tipo === "combo" || tipo === "bolo_doces") ? (recheios.length ? recheios : null) : null,
         descricao: null,
         tema: null,
         ocasiao: null,
@@ -362,7 +376,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
             <Select
               value={tipo}
               onValueChange={(v) => {
-                setTipo(v as "bolo" | "doce" | "combo");
+                setTipo(v as "bolo" | "doce" | "combo" | "bolo_doces");
                 setTamanho(""); setQuantidade(""); setMassa(""); setSaborDoces(""); setRecheios([]);
                 setItensDoces([{ sabor: "", quantidade: "" }]);
 
@@ -375,12 +389,12 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
             </Select>
           </Field>
 
-          {(tipo === "bolo" || tipo === "combo") && (
-            <Field label="Tamanho" required>
+          {(tipo === "bolo" || tipo === "combo" || tipo === "bolo_doces") && (
+            <Field label={tipo === "bolo_doces" ? "Tamanho do bolo" : "Tamanho"} required>
               <Select value={tamanho} onValueChange={setTamanho}>
                 <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="—" /></SelectTrigger>
                 <SelectContent>
-                  {(tipo === "bolo" ? TAMANHOS_BOLO : TAMANHOS_COMBO).map((t) => (
+                  {(tipo === "combo" ? TAMANHOS_COMBO : TAMANHOS_BOLO).map((t) => (
                     <SelectItem key={t} value={t}>{t}</SelectItem>
                   ))}
                 </SelectContent>
@@ -391,8 +405,8 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
           {/* (doce: itens são renderizados abaixo, em coluna inteira) */}
 
 
-          {(tipo === "bolo" || tipo === "combo") && (
-            <Field label={tipo === "combo" ? "Massa do bolo" : "Massa"} required>
+          {(tipo === "bolo" || tipo === "combo" || tipo === "bolo_doces") && (
+            <Field label={tipo === "bolo" ? "Massa" : "Massa do bolo"} required>
               <Select value={massa} onValueChange={setMassa}>
                 <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="—" /></SelectTrigger>
                 <SelectContent>
@@ -402,7 +416,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
             </Field>
           )}
 
-          {tipo === "doce" && (
+          {(tipo === "doce" || tipo === "bolo_doces") && (
             <div className="sm:col-span-2">
               <Field label="Sabores e quantidades" required>
                 <div className="space-y-2">
@@ -488,9 +502,9 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
           )}
 
 
-          {(tipo === "bolo" || tipo === "combo") && (
+          {(tipo === "bolo" || tipo === "combo" || tipo === "bolo_doces") && (
             <div className="sm:col-span-2">
-              <Field label={`Recheio ${tipo === "combo" ? "do bolo " : ""}(máx. 2 — 1 = inteiro · 2 = metade/metade)`} required>
+              <Field label={`Recheio ${tipo === "bolo" ? "" : "do bolo "}(máx. 2 — 1 = inteiro · 2 = metade/metade)`} required>
                 <div className="surface-card p-3 grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {RECHEIOS.map((r) => {
                     const checked = recheios.includes(r);
