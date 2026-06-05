@@ -258,11 +258,14 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
         nome_cliente: clienteNome.trim(),
         telefone_cliente: clienteTelefone.trim() || null,
         tipo_produto: tipo ? tipo.charAt(0).toUpperCase() + tipo.slice(1) : null,
-        nome_produto: buildNomeProduto({ tipo, tamanho, quantidade, massa, saborDoces, recheios }),
+        nome_produto: buildNomeProduto({ tipo, tamanho, quantidade, massa, saborDoces, recheios, itensDoces }),
         tamanho: (tipo === "bolo" || tipo === "combo") ? tamanho || null : null,
-        quantidade: tipo === "doce" ? Number(quantidade) || null : null,
+        quantidade: tipo === "doce"
+          ? itensDoces.filter((i) => i.sabor).reduce((sum, i) => sum + (Number(i.quantidade) || 0), 0) || null
+          : null,
         massa: tipo === "bolo" ? massa || null : null,
-        sabor_doces: tipo === "doce" ? saborDoces || null : null,
+        sabor_doces: tipo === "doce" ? serializeItensDoces(itensDoces) || null : null,
+
         recheios: (tipo === "bolo" || tipo === "combo") ? (recheios.length ? recheios : null) : null,
         descricao: null,
         tema: null,
