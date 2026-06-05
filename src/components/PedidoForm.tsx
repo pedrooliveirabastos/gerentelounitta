@@ -211,6 +211,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
       if (recheios.length === 0) { toast.error("Selecione ao menos um recheio"); return; }
     }
     if (tipo === "combo") {
+      if (!massa) { toast.error("Selecione a massa do bolo"); return; }
       if (recheios.length === 0) { toast.error("Selecione ao menos um recheio do bolo"); return; }
     }
     if (tipo === "doce") {
