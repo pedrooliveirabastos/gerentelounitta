@@ -86,7 +86,7 @@ function buildNomeProduto(p: {
     return s || "Bolo";
   }
   if (p.tipo === "combo") {
-    const parts = [p.tamanho || "Combo"].filter(Boolean);
+    const parts = [p.tamanho || "Combo", p.massa].filter(Boolean);
     let s = parts.join(" ");
     if (p.recheios.length === 1) s += ` · ${p.recheios[0]}`;
     else if (p.recheios.length === 2) s += ` · ${p.recheios[0]} / ${p.recheios[1]}`;
@@ -211,6 +211,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
       if (recheios.length === 0) { toast.error("Selecione ao menos um recheio"); return; }
     }
     if (tipo === "combo") {
+      if (!massa) { toast.error("Selecione a massa do bolo"); return; }
       if (recheios.length === 0) { toast.error("Selecione ao menos um recheio do bolo"); return; }
     }
     if (tipo === "doce") {
@@ -263,7 +264,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
         quantidade: tipo === "doce"
           ? itensDoces.filter((i) => i.sabor).reduce((sum, i) => sum + (Number(i.quantidade) || 0), 0) || null
           : null,
-        massa: tipo === "bolo" ? massa || null : null,
+        massa: (tipo === "bolo" || tipo === "combo") ? massa || null : null,
         sabor_doces: tipo === "doce" ? serializeItensDoces(itensDoces) || null : null,
 
         recheios: (tipo === "bolo" || tipo === "combo") ? (recheios.length ? recheios : null) : null,
@@ -390,8 +391,8 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
           {/* (doce: itens são renderizados abaixo, em coluna inteira) */}
 
 
-          {tipo === "bolo" && (
-            <Field label="Massa" required>
+          {(tipo === "bolo" || tipo === "combo") && (
+            <Field label={tipo === "combo" ? "Massa do bolo" : "Massa"} required>
               <Select value={massa} onValueChange={setMassa}>
                 <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="—" /></SelectTrigger>
                 <SelectContent>
