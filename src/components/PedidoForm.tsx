@@ -390,8 +390,8 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
           {/* (doce: itens são renderizados abaixo, em coluna inteira) */}
 
 
-          {tipo === "bolo" && (
-            <Field label="Massa" required>
+          {(tipo === "bolo" || tipo === "combo") && (
+            <Field label={tipo === "combo" ? "Massa do bolo" : "Massa"} required>
               <Select value={massa} onValueChange={setMassa}>
                 <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="—" /></SelectTrigger>
                 <SelectContent>
