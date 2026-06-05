@@ -101,6 +101,15 @@ function buildNomeProduto(p: {
     const q = p.quantidade || "0";
     return `${q}x ${p.saborDoces || "Doces"}`;
   }
+  if (p.tipo === "bolo_doces") {
+    const boloParts = ["Bolo", p.tamanho, p.massa].filter(Boolean);
+    let bolo = boloParts.join(" ");
+    if (p.recheios.length === 1) bolo += ` · ${p.recheios[0]}`;
+    else if (p.recheios.length === 2) bolo += ` · ${p.recheios[0]} / ${p.recheios[1]}`;
+    const itens = (p.itensDoces ?? []).filter((i) => i.sabor && Number(i.quantidade) > 0);
+    const doces = itens.length > 0 ? itens.map((i) => `${i.quantidade}x ${i.sabor}`).join(" + ") : "";
+    return [bolo || "Bolo", doces].filter(Boolean).join(" + ");
+  }
   return "Pedido";
 }
 
