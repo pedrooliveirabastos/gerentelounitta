@@ -272,16 +272,16 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
         cliente_id: finalClienteId,
         nome_cliente: clienteNome.trim(),
         telefone_cliente: clienteTelefone.trim() || null,
-        tipo_produto: tipo ? tipo.charAt(0).toUpperCase() + tipo.slice(1) : null,
+        tipo_produto: tipo === "bolo_doces" ? "Bolo + Doces" : (tipo ? tipo.charAt(0).toUpperCase() + tipo.slice(1) : null),
         nome_produto: buildNomeProduto({ tipo, tamanho, quantidade, massa, saborDoces, recheios, itensDoces }),
-        tamanho: (tipo === "bolo" || tipo === "combo") ? tamanho || null : null,
-        quantidade: tipo === "doce"
+        tamanho: (tipo === "bolo" || tipo === "combo" || tipo === "bolo_doces") ? tamanho || null : null,
+        quantidade: (tipo === "doce" || tipo === "bolo_doces")
           ? itensDoces.filter((i) => i.sabor).reduce((sum, i) => sum + (Number(i.quantidade) || 0), 0) || null
           : null,
-        massa: (tipo === "bolo" || tipo === "combo") ? massa || null : null,
-        sabor_doces: tipo === "doce" ? serializeItensDoces(itensDoces) || null : null,
+        massa: (tipo === "bolo" || tipo === "combo" || tipo === "bolo_doces") ? massa || null : null,
+        sabor_doces: (tipo === "doce" || tipo === "bolo_doces") ? serializeItensDoces(itensDoces) || null : null,
 
-        recheios: (tipo === "bolo" || tipo === "combo") ? (recheios.length ? recheios : null) : null,
+        recheios: (tipo === "bolo" || tipo === "combo" || tipo === "bolo_doces") ? (recheios.length ? recheios : null) : null,
         descricao: null,
         tema: null,
         ocasiao: null,
