@@ -416,7 +416,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
             </Field>
           )}
 
-          {(tipo === "doce" || tipo === "bolo_doces") && (
+          {tipo === "doce" && (
             <div className="sm:col-span-2">
               <Field label="Sabores e quantidades" required>
                 <div className="space-y-2">
@@ -536,6 +536,90 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
                     {recheios.length === 1 ? `Recheio único: ${recheios[0]}` : `Metade ${recheios[0]} · metade ${recheios[1]}`}
                   </p>
                 )}
+              </Field>
+            </div>
+          )}
+
+          {tipo === "bolo_doces" && (
+            <div className="sm:col-span-2">
+              <Field label="Sabores e quantidades (doces)" required>
+                <div className="space-y-2">
+                  {itensDoces.map((item, idx) => {
+                    const saboresUsados = itensDoces.map((i, j) => j !== idx ? i.sabor : "").filter(Boolean);
+                    return (
+                      <div key={idx} className="flex gap-2 items-start">
+                        <Input
+                          type="number"
+                          inputMode="numeric"
+                          min={1}
+                          value={item.quantidade}
+                          onChange={(e) => {
+                            const v = e.target.value.replace(/\D/g, "");
+                            setItensDoces((prev) => {
+                              const next = prev.map((it, i) => i === idx ? { ...it, quantidade: v } : it);
+                              const last = next[next.length - 1];
+                              if (idx === next.length - 1 && last.sabor && Number(last.quantidade) > 0 && next.length < SABORES_DOCES.length) {
+                                next.push({ sabor: "", quantidade: "" });
+                              }
+                              return next;
+                            });
+                          }}
+                          className="bg-card font-mono text-base h-11 w-24"
+                          placeholder="Qtd"
+                        />
+                        <div className="flex-1">
+                          <Select
+                            value={item.sabor}
+                            onValueChange={(v) => setItensDoces((prev) => {
+                              const next = prev.map((it, i) => i === idx ? { ...it, sabor: v } : it);
+                              const last = next[next.length - 1];
+                              if (idx === next.length - 1 && last.sabor && Number(last.quantidade) > 0 && next.length < SABORES_DOCES.length) {
+                                next.push({ sabor: "", quantidade: "" });
+                              }
+                              return next;
+                            })}
+                          >
+                            <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="Sabor" /></SelectTrigger>
+                            <SelectContent>
+                              {SABORES_DOCES.filter((s) => !saboresUsados.includes(s)).map((s) => (
+                                <SelectItem key={s} value={s}>{s}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        {itensDoces.length > 1 && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            className="h-11 w-11 shrink-0"
+                            onClick={() => setItensDoces((prev) => prev.filter((_, i) => i !== idx))}
+                            aria-label="Remover sabor"
+                          >
+                            <X className="h-4 w-4" strokeWidth={1.5} />
+                          </Button>
+                        )}
+                      </div>
+                    );
+                  })}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setItensDoces((prev) => [...prev, { sabor: "", quantidade: "" }])}
+                    disabled={itensDoces.length >= SABORES_DOCES.length}
+                    className="font-mono uppercase tracking-[0.18em] text-xs"
+                  >
+                    + Adicionar sabor
+                  </Button>
+                  {(() => {
+                    const total = itensDoces.reduce((s, i) => s + (Number(i.quantidade) || 0), 0);
+                    return total > 0 ? (
+                      <p className="font-mono text-[0.65rem] uppercase tracking-[0.16em] text-muted-foreground">
+                        Total: {total} doces
+                      </p>
+                    ) : null;
+                  })()}
+                </div>
               </Field>
             </div>
           )}
