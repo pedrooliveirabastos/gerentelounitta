@@ -389,12 +389,12 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
             </Select>
           </Field>
 
-          {(tipo === "bolo" || tipo === "combo") && (
-            <Field label="Tamanho" required>
+          {(tipo === "bolo" || tipo === "combo" || tipo === "bolo_doces") && (
+            <Field label={tipo === "bolo_doces" ? "Tamanho do bolo" : "Tamanho"} required>
               <Select value={tamanho} onValueChange={setTamanho}>
                 <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="—" /></SelectTrigger>
                 <SelectContent>
-                  {(tipo === "bolo" ? TAMANHOS_BOLO : TAMANHOS_COMBO).map((t) => (
+                  {(tipo === "combo" ? TAMANHOS_COMBO : TAMANHOS_BOLO).map((t) => (
                     <SelectItem key={t} value={t}>{t}</SelectItem>
                   ))}
                 </SelectContent>
@@ -405,8 +405,8 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
           {/* (doce: itens são renderizados abaixo, em coluna inteira) */}
 
 
-          {(tipo === "bolo" || tipo === "combo") && (
-            <Field label={tipo === "combo" ? "Massa do bolo" : "Massa"} required>
+          {(tipo === "bolo" || tipo === "combo" || tipo === "bolo_doces") && (
+            <Field label={tipo === "bolo" ? "Massa" : "Massa do bolo"} required>
               <Select value={massa} onValueChange={setMassa}>
                 <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="—" /></SelectTrigger>
                 <SelectContent>
