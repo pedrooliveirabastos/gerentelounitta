@@ -130,9 +130,9 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
   const [showSuggestions, setShowSuggestions] = useState(false);
 
   // Produto
-  const initialTipo = (initial?.tipo_produto ?? "").toLowerCase();
-  const [tipo, setTipo] = useState<"bolo" | "doce" | "combo" | "">(
-    initialTipo === "bolo" || initialTipo === "doce" || initialTipo === "combo" ? initialTipo : ""
+  const initialTipo = (initial?.tipo_produto ?? "").toLowerCase().replace(/\s*\+\s*/g, "_").replace(/\s+/g, "_");
+  const [tipo, setTipo] = useState<"bolo" | "doce" | "combo" | "bolo_doces" | "">(
+    initialTipo === "bolo" || initialTipo === "doce" || initialTipo === "combo" || initialTipo === "bolo_doces" ? initialTipo : ""
   );
   const [tamanho, setTamanho] = useState(initial?.tamanho ?? "");
   const [quantidade, setQuantidade] = useState(initial?.quantidade != null ? String(initial.quantidade) : "");
@@ -140,7 +140,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
   const [saborDoces, setSaborDoces] = useState(initial?.sabor_doces ?? "");
   const [recheios, setRecheios] = useState<string[]>(initial?.recheios ?? []);
   const [itensDoces, setItensDoces] = useState<ItemDoce[]>(
-    initial?.tipo_produto?.toLowerCase() === "doce"
+    initialTipo === "doce" || initialTipo === "bolo_doces"
       ? parseItensDoces(initial?.sabor_doces, initial?.quantidade)
       : [{ sabor: "", quantidade: "" }]
   );
