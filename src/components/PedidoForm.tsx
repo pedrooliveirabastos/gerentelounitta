@@ -376,7 +376,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
             <Select
               value={tipo}
               onValueChange={(v) => {
-                setTipo(v as "bolo" | "doce" | "combo");
+                setTipo(v as "bolo" | "doce" | "combo" | "bolo_doces");
                 setTamanho(""); setQuantidade(""); setMassa(""); setSaborDoces(""); setRecheios([]);
                 setItensDoces([{ sabor: "", quantidade: "" }]);
 
