@@ -49,9 +49,34 @@ const RECHEIOS = [
   "Nozes", "Ninho", "Nutella", "Quatro leites", "Coco queimado",
 ];
 
+type ItemDoce = { sabor: string; quantidade: string };
+
+function parseItensDoces(saborDoces: string | null | undefined, quantidade: number | null | undefined): ItemDoce[] {
+  const s = (saborDoces ?? "").trim();
+  if (s) {
+    const parts = s.split(/\s*[,+]\s*|\s+e\s+/i).map((p) => p.trim()).filter(Boolean);
+    const parsed: ItemDoce[] = [];
+    for (const part of parts) {
+      const m = part.match(/^(\d+)\s*x?\s+(.+)$/i);
+      if (m) parsed.push({ quantidade: m[1], sabor: m[2].trim() });
+      else parsed.push({ quantidade: "", sabor: part });
+    }
+    if (parsed.length > 0) return parsed;
+  }
+  return [{ sabor: s, quantidade: quantidade != null ? String(quantidade) : "" }];
+}
+
+function serializeItensDoces(itens: ItemDoce[]): string {
+  return itens
+    .filter((i) => i.sabor)
+    .map((i) => `${i.quantidade || "0"}x ${i.sabor}`)
+    .join(", ");
+}
+
 function buildNomeProduto(p: {
   tipo: string; tamanho: string; quantidade: string;
   massa: string; saborDoces: string; recheios: string[];
+  itensDoces?: ItemDoce[];
 }): string {
   if (p.tipo === "bolo") {
     const parts = ["Bolo", p.tamanho, p.massa].filter(Boolean);
@@ -68,11 +93,16 @@ function buildNomeProduto(p: {
     return s;
   }
   if (p.tipo === "doce") {
+    const itens = (p.itensDoces ?? []).filter((i) => i.sabor && Number(i.quantidade) > 0);
+    if (itens.length > 0) {
+      return itens.map((i) => `${i.quantidade}x ${i.sabor}`).join(" + ");
+    }
     const q = p.quantidade || "0";
     return `${q}x ${p.saborDoces || "Doces"}`;
   }
   return "Pedido";
 }
+
 
 
 
