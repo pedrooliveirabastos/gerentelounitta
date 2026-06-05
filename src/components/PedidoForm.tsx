@@ -213,7 +213,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
       toast.error("Selecione o tipo do pedido");
       return;
     }
-    if (tipo === "bolo" || tipo === "combo") {
+    if (tipo === "bolo" || tipo === "combo" || tipo === "bolo_doces") {
       if (!tamanho) { toast.error("Selecione o tamanho"); return; }
     }
     if (tipo === "bolo") {
@@ -224,7 +224,11 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
       if (!massa) { toast.error("Selecione a massa do bolo"); return; }
       if (recheios.length === 0) { toast.error("Selecione ao menos um recheio do bolo"); return; }
     }
-    if (tipo === "doce") {
+    if (tipo === "bolo_doces") {
+      if (!massa) { toast.error("Selecione a massa do bolo"); return; }
+      if (recheios.length === 0) { toast.error("Selecione ao menos um recheio do bolo"); return; }
+    }
+    if (tipo === "doce" || tipo === "bolo_doces") {
       const itens = itensDoces.filter((i) => i.sabor && Number(i.quantidade) > 0);
       if (itens.length === 0) { toast.error("Adicione ao menos um sabor com quantidade"); return; }
       const dup = itens.map((i) => i.sabor).find((s, i, arr) => arr.indexOf(s) !== i);
