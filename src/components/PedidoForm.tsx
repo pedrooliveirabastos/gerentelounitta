@@ -86,7 +86,7 @@ function buildNomeProduto(p: {
     return s || "Bolo";
   }
   if (p.tipo === "combo") {
-    const parts = [p.tamanho || "Combo"].filter(Boolean);
+    const parts = [p.tamanho || "Combo", p.massa].filter(Boolean);
     let s = parts.join(" ");
     if (p.recheios.length === 1) s += ` · ${p.recheios[0]}`;
     else if (p.recheios.length === 2) s += ` · ${p.recheios[0]} / ${p.recheios[1]}`;
