@@ -387,19 +387,8 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
             </Field>
           )}
 
-          {tipo === "doce" && (
-            <Field label="Quantidade" required>
-              <Input
-                type="number"
-                inputMode="numeric"
-                min={1}
-                value={quantidade}
-                onChange={(e) => setQuantidade(e.target.value.replace(/\D/g, ""))}
-                className="bg-card font-mono text-base h-11"
-                placeholder="0"
-              />
-            </Field>
-          )}
+          {/* (doce: itens são renderizados abaixo, em coluna inteira) */}
+
 
           {tipo === "bolo" && (
             <Field label="Massa" required>
