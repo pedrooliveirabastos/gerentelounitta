@@ -416,7 +416,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
             </Field>
           )}
 
-          {(tipo === "doce" || tipo === "bolo_doces") && (
+          {tipo === "doce" && (
             <div className="sm:col-span-2">
               <Field label="Sabores e quantidades" required>
                 <div className="space-y-2">
