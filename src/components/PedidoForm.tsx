@@ -129,6 +129,12 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
   const [massa, setMassa] = useState(initial?.massa ?? "");
   const [saborDoces, setSaborDoces] = useState(initial?.sabor_doces ?? "");
   const [recheios, setRecheios] = useState<string[]>(initial?.recheios ?? []);
+  const [itensDoces, setItensDoces] = useState<ItemDoce[]>(
+    initial?.tipo_produto?.toLowerCase() === "doce"
+      ? parseItensDoces(initial?.sabor_doces, initial?.quantidade)
+      : [{ sabor: "", quantidade: "" }]
+  );
+
 
 
   // Datas
