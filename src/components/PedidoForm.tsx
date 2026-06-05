@@ -502,9 +502,9 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
           )}
 
 
-          {(tipo === "bolo" || tipo === "combo") && (
+          {(tipo === "bolo" || tipo === "combo" || tipo === "bolo_doces") && (
             <div className="sm:col-span-2">
-              <Field label={`Recheio ${tipo === "combo" ? "do bolo " : ""}(máx. 2 — 1 = inteiro · 2 = metade/metade)`} required>
+              <Field label={`Recheio ${tipo === "bolo" ? "" : "do bolo "}(máx. 2 — 1 = inteiro · 2 = metade/metade)`} required>
                 <div className="surface-card p-3 grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {RECHEIOS.map((r) => {
                     const checked = recheios.includes(r);
