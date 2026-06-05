@@ -214,10 +214,12 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
       if (recheios.length === 0) { toast.error("Selecione ao menos um recheio do bolo"); return; }
     }
     if (tipo === "doce") {
-      const q = Number(quantidade);
-      if (!Number.isFinite(q) || q <= 0) { toast.error("Informe a quantidade de doces"); return; }
-      if (!saborDoces) { toast.error("Selecione o sabor dos doces"); return; }
+      const itens = itensDoces.filter((i) => i.sabor && Number(i.quantidade) > 0);
+      if (itens.length === 0) { toast.error("Adicione ao menos um sabor com quantidade"); return; }
+      const dup = itens.map((i) => i.sabor).find((s, i, arr) => arr.indexOf(s) !== i);
+      if (dup) { toast.error(`Sabor duplicado: ${dup}`); return; }
     }
+
 
     if (!dataEntrega) {
       toast.error("Informe a data de entrega");
