@@ -363,6 +363,8 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
               onValueChange={(v) => {
                 setTipo(v as "bolo" | "doce" | "combo");
                 setTamanho(""); setQuantidade(""); setMassa(""); setSaborDoces(""); setRecheios([]);
+                setItensDoces([{ sabor: "", quantidade: "" }]);
+
               }}
             >
               <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="—" /></SelectTrigger>
