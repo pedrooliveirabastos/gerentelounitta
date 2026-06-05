@@ -416,7 +416,14 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
                           value={item.quantidade}
                           onChange={(e) => {
                             const v = e.target.value.replace(/\D/g, "");
-                            setItensDoces((prev) => prev.map((it, i) => i === idx ? { ...it, quantidade: v } : it));
+                            setItensDoces((prev) => {
+                              const next = prev.map((it, i) => i === idx ? { ...it, quantidade: v } : it);
+                              const last = next[next.length - 1];
+                              if (idx === next.length - 1 && last.sabor && Number(last.quantidade) > 0 && next.length < SABORES_DOCES.length) {
+                                next.push({ sabor: "", quantidade: "" });
+                              }
+                              return next;
+                            });
                           }}
                           className="bg-card font-mono text-base h-11 w-24"
                           placeholder="Qtd"
@@ -424,8 +431,16 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
                         <div className="flex-1">
                           <Select
                             value={item.sabor}
-                            onValueChange={(v) => setItensDoces((prev) => prev.map((it, i) => i === idx ? { ...it, sabor: v } : it))}
+                            onValueChange={(v) => setItensDoces((prev) => {
+                              const next = prev.map((it, i) => i === idx ? { ...it, sabor: v } : it);
+                              const last = next[next.length - 1];
+                              if (idx === next.length - 1 && last.sabor && Number(last.quantidade) > 0 && next.length < SABORES_DOCES.length) {
+                                next.push({ sabor: "", quantidade: "" });
+                              }
+                              return next;
+                            })}
                           >
+
                             <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="Sabor" /></SelectTrigger>
                             <SelectContent>
                               {SABORES_DOCES.filter((s) => !saboresUsados.includes(s)).map((s) => (
