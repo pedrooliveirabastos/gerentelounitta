@@ -34,6 +34,7 @@ const TIPOS_PEDIDO = [
   { value: "bolo", label: "Bolo" },
   { value: "doce", label: "Doce" },
   { value: "combo", label: "Combo" },
+  { value: "bolo_doces", label: "Bolo + Doces" },
 ];
 const TAMANHOS_BOLO = ["P", "M", "G"];
 const TAMANHOS_COMBO = ["Combo P", "Combo M", "Combo G"];
