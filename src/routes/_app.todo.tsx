@@ -246,11 +246,12 @@ function TodoPage() {
     });
   }, [visiveis]);
 
-  // KPIs por etapa na janela
+  // KPIs por etapa — apenas hoje
   const kpis = useMemo(() => {
+    const hojeTarefas = visiveis.filter((t) => diffDias(t.data) === 0);
     const counters = new Map<Etapa, { total: number; feito: number }>();
     for (const e of ETAPA_ORDEM) counters.set(e, { total: 0, feito: 0 });
-    for (const t of visiveis) {
+    for (const t of hojeTarefas) {
       const c = counters.get(t.etapa)!;
       c.total += 1;
       if (isFeita(t)) c.feito += 1;
@@ -269,7 +270,7 @@ function TodoPage() {
         <p className="label-mono">Produção</p>
         <h1 className="font-display text-4xl md:text-5xl tracking-tight">To Do</h1>
         <p className="text-muted-foreground font-serif">
-          Próximos 7 dias · checklist por etapa
+          Checklist diário de produção
         </p>
       </header>
 
@@ -277,7 +278,7 @@ function TodoPage() {
       <section className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
         {kpis.length === 0 && (
           <p className="col-span-full text-muted-foreground font-serif italic">
-            Nenhuma tarefa nos próximos 7 dias.
+            Nenhuma tarefa para hoje.
           </p>
         )}
         {kpis.map((k) => {
