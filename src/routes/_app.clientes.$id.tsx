@@ -158,10 +158,9 @@ function ClienteDetailPage() {
               <ul className="surface-card divide-y divide-border">
                 {pedidos.map((p) => (
                   <li key={p.id}>
-                    <Link
-                      to="/pedidos/$id"
-                      params={{ id: p.id }}
-                      className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-secondary/40 transition-colors"
+                    <PedidoModalTrigger
+                      pedidoId={p.id}
+                      className="w-full flex items-center justify-between gap-4 px-5 py-4 hover:bg-secondary/40 transition-colors text-left"
                     >
                       <div className="min-w-0">
                         <p className="font-display text-lg truncate">{p.nome_produto}</p>
@@ -170,7 +169,7 @@ function ClienteDetailPage() {
                         </p>
                       </div>
                       <p className="font-display text-base">{brl(p.valor_total)}</p>
-                    </Link>
+                    </PedidoModalTrigger>
                   </li>
                 ))}
               </ul>

@@ -11,6 +11,7 @@ import {
   SelectTrigger,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { PedidoModalTrigger } from "@/components/PedidoModal";
 
 export const Route = createFileRoute("/_app/pedidos/")({
   head: () => ({ meta: [{ title: "Pedidos · Lounitta" }] }),
@@ -182,10 +183,9 @@ function PedidosListPage() {
             const restante = Math.max(0, Number(p.valor_total) - Number(p.valor_recebido));
             return (
               <li key={p.id}>
-                <Link
-                  to="/pedidos/$id"
-                  params={{ id: p.id }}
-                  className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-secondary/40 transition-colors"
+                <PedidoModalTrigger
+                  pedidoId={p.id}
+                  className="w-full flex items-center justify-between gap-4 px-5 py-4 hover:bg-secondary/40 transition-colors text-left"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="font-display text-lg truncate">{p.nome_produto}</p>
@@ -221,7 +221,7 @@ function PedidosListPage() {
                       </p>
                     ) : null}
                   </div>
-                </Link>
+                </PedidoModalTrigger>
               </li>
             );
           })}
