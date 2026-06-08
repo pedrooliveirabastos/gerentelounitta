@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { usePedidos, useTransacoes } from "@/lib/queries";
 import { brl, endOfMonth, endOfWeek, formatDateLong, startOfMonth, startOfWeek, toISODate } from "@/lib/format";
 import { CalendarDays, Coins, Hourglass, Sparkles, Plus } from "lucide-react";
+import { PedidoModalTrigger } from "@/components/PedidoModal";
 
 export const Route = createFileRoute("/_app/dashboard")({
   head: () => ({ meta: [{ title: "Resumo · Lounitta" }] }),

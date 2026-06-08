@@ -15,7 +15,7 @@ function NovoPedidoPage() {
         <h1 className="font-display text-4xl mt-2">Nova encomenda</h1>
       </header>
       <PedidoForm
-        onSaved={(p) => navigate({ to: "/pedidos/$id", params: { id: p.id } })}
+        onSaved={() => navigate({ to: "/pedidos" })}
         onCancel={() => navigate({ to: "/pedidos" })}
       />
     </div>

@@ -5,6 +5,7 @@ import { usePedidos, useSetPedidoStatus, type Pedido } from "@/lib/queries";
 import { brl, toISODate } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { PedidoModalTrigger } from "@/components/PedidoModal";
 
 export const Route = createFileRoute("/_app/calendario")({
   head: () => ({ meta: [{ title: "Calendário · Lounitta" }] }),
