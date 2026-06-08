@@ -216,10 +216,10 @@ function TodoPage() {
     return tarefas.filter((t) => {
       const diff = diffDias(t.data);
       if (diff >= 0 && diff <= 6) return true;
-      if (diff < 0 && !isFeita(t)) return true;
+      if (diff < 0) return true;
       return false;
     });
-  }, [tarefas, statusMap, manualMap]);
+  }, [tarefas]);
 
   // Agrupar por dia, depois etapa
   const grupos = useMemo(() => {
