@@ -5,6 +5,7 @@ import { usePedidos, useSetPedidoStatus, type Pedido } from "@/lib/queries";
 import { brl, toISODate } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { PedidoModalTrigger } from "@/components/PedidoModal";
 
 export const Route = createFileRoute("/_app/calendario")({
   head: () => ({ meta: [{ title: "Calendário · Lounitta" }] }),
@@ -254,17 +255,16 @@ function MonthView({ cursor, byDate }: { cursor: Date; byDate: Map<string, Pedid
                   const entregue = p.status === "entregue";
                   return (
                     <div key={p.id} className="flex items-stretch gap-1 group/item">
-                      <Link
-                        to="/pedidos/$id"
-                        params={{ id: p.id }}
-                        className={`flex-1 block truncate font-serif text-[0.7rem] leading-tight px-1.5 py-0.5 transition-colors ${
+                      <PedidoModalTrigger
+                        pedidoId={p.id}
+                        className={`flex-1 block truncate font-serif text-[0.7rem] leading-tight px-1.5 py-0.5 transition-colors text-left ${
                           entregue
                             ? "bg-secondary/40 text-muted-foreground line-through"
                             : "bg-secondary hover:bg-foreground hover:text-background"
                         }`}
                       >
                         {p.hora_entrega ? `${p.hora_entrega.slice(0, 5)} ` : ""}{p.nome_produto}
-                      </Link>
+                      </PedidoModalTrigger>
                       <DeliveredCheck pedido={p} compact />
                     </div>
                   );
@@ -322,10 +322,9 @@ function WeekView({ cursor, byDate }: { cursor: Date; byDate: Map<string, Pedido
                     const entregue = p.status === "entregue";
                     return (
                       <li key={p.id} className="flex items-start gap-2">
-                        <Link
-                          to="/pedidos/$id"
-                          params={{ id: p.id }}
-                          className="flex-1 min-w-0 block group"
+                        <PedidoModalTrigger
+                          pedidoId={p.id}
+                          className="flex-1 min-w-0 block group text-left"
                         >
                           <p
                             className={`font-serif text-sm leading-tight group-hover:underline truncate ${
@@ -337,7 +336,7 @@ function WeekView({ cursor, byDate }: { cursor: Date; byDate: Map<string, Pedido
                           <p className="font-mono text-[0.65rem] text-muted-foreground truncate">
                             {p.nome_cliente}
                           </p>
-                        </Link>
+                        </PedidoModalTrigger>
                         <DeliveredCheck pedido={p} />
                       </li>
                     );

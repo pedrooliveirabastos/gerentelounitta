@@ -1,29 +1,64 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { usePedido, useDeletePedido, useUpsertPedido } from "@/lib/queries";
 import { brl, formatDateLong } from "@/lib/format";
 import { PedidoForm } from "@/components/PedidoForm";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Pencil, Trash2, MessageCircle, CheckCircle } from "lucide-react";
 import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Pencil, Trash2, MessageCircle, CheckCircle } from "lucide-react";
 import { toast } from "sonner";
 
-export const Route = createFileRoute("/_app/pedidos/$id")({
-  head: () => ({ meta: [{ title: "Pedido · Lounitta" }] }),
-  component: PedidoDetailPage,
-});
-
 const STATUS_LABEL: Record<string, string> = {
-  novo: "Novo", producao: "Produção", pronto: "Pronto", entregue: "Entregue", cancelado: "Cancelado",
+  novo: "Novo",
+  producao: "Produção",
+  pronto: "Pronto",
+  entregue: "Entregue",
+  cancelado: "Cancelado",
 };
 
-function PedidoDetailPage() {
-  const { id } = Route.useParams();
-  const navigate = useNavigate();
-  const { data: pedido, isLoading } = usePedido(id);
+type Props = {
+  pedidoId: string;
+  className?: string;
+  children: ReactNode;
+};
+
+/**
+ * Trigger + modal de visualização/edição de um pedido.
+ * Substitui a navegação para /pedidos/$id.
+ */
+export function PedidoModalTrigger({ pedidoId, className, children }: Props) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <button type="button" className={className}>
+          {children}
+        </button>
+      </DialogTrigger>
+      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+        {open && <PedidoModalBody pedidoId={pedidoId} onClose={() => setOpen(false)} />}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function PedidoModalBody({ pedidoId, onClose }: { pedidoId: string; onClose: () => void }) {
+  const { data: pedido, isLoading } = usePedido(pedidoId);
   const deleteMut = useDeletePedido();
   const pagarMut = useUpsertPedido();
   const [editing, setEditing] = useState(false);
@@ -31,14 +66,13 @@ function PedidoDetailPage() {
   const [confirmPagar, setConfirmPagar] = useState(false);
 
   if (isLoading) {
-    return <p className="font-serif italic text-muted-foreground">carregando…</p>;
+    return <p className="font-serif italic text-muted-foreground py-10 text-center">carregando…</p>;
   }
   if (!pedido) {
     return (
-      <div className="space-y-4">
+      <div className="py-10 text-center space-y-2">
         <p className="label-mono">não encontrado</p>
-        <h1 className="font-display text-3xl">Pedido inexistente</h1>
-        <Link to="/pedidos" className="text-muted-foreground underline">voltar</Link>
+        <h2 className="font-display text-2xl">Pedido inexistente</h2>
       </div>
     );
   }
@@ -50,7 +84,7 @@ function PedidoDetailPage() {
     try {
       await deleteMut.mutateAsync(pedido.id);
       toast.success("Pedido excluído");
-      navigate({ to: "/pedidos" });
+      onClose();
     } catch (e) {
       toast.error("Erro ao excluir", { description: (e as Error).message });
     }
@@ -90,11 +124,11 @@ function PedidoDetailPage() {
 
   if (editing) {
     return (
-      <div className="space-y-8 max-w-3xl">
-        <header>
+      <div className="space-y-6">
+        <DialogHeader>
           <p className="label-mono">Editando</p>
-          <h1 className="font-display text-3xl mt-2">{pedido.nome_produto}</h1>
-        </header>
+          <DialogTitle className="font-display text-2xl">{pedido.nome_produto}</DialogTitle>
+        </DialogHeader>
         <PedidoForm
           initial={pedido}
           onSaved={() => setEditing(false)}
@@ -105,43 +139,50 @@ function PedidoDetailPage() {
   }
 
   return (
-    <div className="space-y-8 max-w-3xl">
-      <Link to="/pedidos" className="inline-flex items-center gap-2 text-sm font-mono uppercase tracking-[0.16em] text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} /> Voltar
-      </Link>
+    <div className="space-y-6">
+      <DialogHeader className="space-y-2">
+        <p className="label-mono">{STATUS_LABEL[pedido.status] ?? pedido.status}</p>
+        <DialogTitle className="font-display text-3xl">{pedido.nome_produto}</DialogTitle>
+        <p className="font-serif text-base text-muted-foreground italic">
+          para {pedido.nome_cliente}
+        </p>
+      </DialogHeader>
 
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="label-mono">{STATUS_LABEL[pedido.status] ?? pedido.status}</p>
-          <h1 className="font-display text-4xl mt-2">{pedido.nome_produto}</h1>
-          <p className="mt-2 font-serif text-lg text-muted-foreground italic">
-            para {pedido.nome_cliente}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          {wpUrl && (
-            <a href={wpUrl} target="_blank" rel="noreferrer">
-              <Button variant="outline" size="sm" className="gap-2 font-mono uppercase tracking-wider text-[0.7rem]">
-                <MessageCircle className="h-3.5 w-3.5" strokeWidth={1.5} /> WhatsApp
-              </Button>
-            </a>
-          )}
-          {pedido.status_pagamento !== "pago" && (
-            <Button onClick={() => setConfirmPagar(true)} size="sm" className="gap-2 font-mono uppercase tracking-wider text-[0.7rem] bg-accent text-accent-foreground hover:bg-accent/90">
-              <CheckCircle className="h-3.5 w-3.5" strokeWidth={1.5} /> Pago
+      <div className="flex flex-wrap gap-2">
+        {wpUrl && (
+          <a href={wpUrl} target="_blank" rel="noreferrer">
+            <Button variant="outline" size="sm" className="gap-2 font-mono uppercase tracking-wider text-[0.7rem]">
+              <MessageCircle className="h-3.5 w-3.5" strokeWidth={1.5} /> WhatsApp
             </Button>
-          )}
-          <Button onClick={() => setEditing(true)} size="sm" className="gap-2 font-mono uppercase tracking-wider text-[0.7rem]">
-            <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} /> Editar
+          </a>
+        )}
+        {pedido.status_pagamento !== "pago" && (
+          <Button
+            onClick={() => setConfirmPagar(true)}
+            size="sm"
+            className="gap-2 font-mono uppercase tracking-wider text-[0.7rem] bg-accent text-accent-foreground hover:bg-accent/90"
+          >
+            <CheckCircle className="h-3.5 w-3.5" strokeWidth={1.5} /> Pago
           </Button>
-          <Button onClick={() => setConfirmDelete(true)} variant="outline" size="sm" className="gap-2 font-mono uppercase tracking-wider text-[0.7rem] text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive">
-            <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
-          </Button>
-        </div>
-      </header>
+        )}
+        <Button onClick={() => setEditing(true)} size="sm" className="gap-2 font-mono uppercase tracking-wider text-[0.7rem]">
+          <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} /> Editar
+        </Button>
+        <Button
+          onClick={() => setConfirmDelete(true)}
+          variant="outline"
+          size="sm"
+          className="gap-2 font-mono uppercase tracking-wider text-[0.7rem] text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
+        >
+          <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+        </Button>
+      </div>
 
-      <section className="surface-card p-6 grid sm:grid-cols-2 gap-5">
-        <Field label="Entrega" value={`${formatDateLong(pedido.data_entrega)}${pedido.hora_entrega ? ` · ${pedido.hora_entrega.slice(0, 5)}` : ""}`} />
+      <section className="surface-card p-5 grid sm:grid-cols-2 gap-5">
+        <Field
+          label="Entrega"
+          value={`${formatDateLong(pedido.data_entrega)}${pedido.hora_entrega ? ` · ${pedido.hora_entrega.slice(0, 5)}` : ""}`}
+        />
         <Field label="Telefone" value={pedido.telefone_cliente ?? "—"} />
         <Field label="Tipo de entrega" value={pedido.tipo_entrega ?? "—"} />
         <Field label="Endereço" value={pedido.endereco_entrega ?? "—"} />
@@ -158,12 +199,14 @@ function PedidoDetailPage() {
         {pedido.observacoes_internas && (
           <div className="sm:col-span-2">
             <p className="label-mono">Notas internas</p>
-            <p className="mt-1 font-serif text-base whitespace-pre-wrap text-muted-foreground">{pedido.observacoes_internas}</p>
+            <p className="mt-1 font-serif text-base whitespace-pre-wrap text-muted-foreground">
+              {pedido.observacoes_internas}
+            </p>
           </div>
         )}
       </section>
 
-      <section className="surface-card p-6">
+      <section className="surface-card p-5">
         <p className="label-mono">Financeiro</p>
         <div className="mt-4 grid sm:grid-cols-2 gap-5">
           <Money label="Valor total" value={pedido.valor_total} large />
@@ -187,7 +230,10 @@ function PedidoDetailPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+            <AlertDialogAction
+              onClick={handleDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
               Excluir
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -204,7 +250,10 @@ function PedidoDetailPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={handlePagar} className="bg-accent text-accent-foreground hover:bg-accent/90">
+            <AlertDialogAction
+              onClick={handlePagar}
+              className="bg-accent text-accent-foreground hover:bg-accent/90"
+            >
               Confirmar
             </AlertDialogAction>
           </AlertDialogFooter>
