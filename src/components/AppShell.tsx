@@ -59,6 +59,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const todoBadge = useTodoBadge();
 
   const handleSignOut = async () => {
     await signOut();
@@ -78,6 +79,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <nav className="flex-1 px-3 space-y-0.5">
           {nav.map(({ to, label, icon: Icon }) => {
             const active = location.pathname === to || location.pathname.startsWith(to + "/");
+            const showBadge = to === "/todo" && todoBadge > 0;
             return (
               <Link
                 key={to}
@@ -91,7 +93,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                 )}
               >
                 <Icon className="h-4 w-4" strokeWidth={1.5} />
-                <span>{label}</span>
+                <span className="flex-1">{label}</span>
+                {showBadge && (
+                  <span className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-destructive text-destructive-foreground text-[0.65rem] font-mono">
+                    {todoBadge}
+                  </span>
+                )}
               </Link>
             );
           })}
@@ -147,20 +154,26 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Mobile bottom nav */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-border bg-background/95 backdrop-blur">
-        <div className="grid grid-cols-5">
+        <div className="grid grid-cols-6">
           {nav.map(({ to, label, icon: Icon }) => {
             const active = location.pathname === to || location.pathname.startsWith(to + "/");
+            const showBadge = to === "/todo" && todoBadge > 0;
             return (
               <Link
                 key={to}
                 to={to}
                 className={cn(
-                  "flex flex-col items-center gap-1 py-2.5 text-[0.65rem] font-mono uppercase tracking-wider",
+                  "relative flex flex-col items-center gap-1 py-2.5 text-[0.65rem] font-mono uppercase tracking-wider",
                   active ? "text-foreground" : "text-muted-foreground",
                 )}
               >
                 <Icon className="h-4 w-4" strokeWidth={1.5} />
                 <span>{label}</span>
+                {showBadge && (
+                  <span className="absolute top-1 right-3 inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-destructive text-destructive-foreground text-[0.55rem]">
+                    {todoBadge}
+                  </span>
+                )}
               </Link>
             );
           })}
