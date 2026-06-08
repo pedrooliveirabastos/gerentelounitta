@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppTodoRouteImport } from './routes/_app.todo'
 import { Route as AppPerfilRouteImport } from './routes/_app.perfil'
 import { Route as AppFinancasRouteImport } from './routes/_app.financas'
 import { Route as AppDashboardRouteImport } from './routes/_app.dashboard'
@@ -35,6 +36,11 @@ const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppTodoRoute = AppTodoRouteImport.update({
+  id: '/todo',
+  path: '/todo',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppPerfilRoute = AppPerfilRouteImport.update({
   id: '/perfil',
@@ -89,6 +95,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AppDashboardRoute
   '/financas': typeof AppFinancasRoute
   '/perfil': typeof AppPerfilRoute
+  '/todo': typeof AppTodoRoute
   '/clientes/$id': typeof AppClientesIdRoute
   '/pedidos/$id': typeof AppPedidosIdRoute
   '/pedidos/novo': typeof AppPedidosNovoRoute
@@ -102,6 +109,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AppDashboardRoute
   '/financas': typeof AppFinancasRoute
   '/perfil': typeof AppPerfilRoute
+  '/todo': typeof AppTodoRoute
   '/clientes/$id': typeof AppClientesIdRoute
   '/pedidos/$id': typeof AppPedidosIdRoute
   '/pedidos/novo': typeof AppPedidosNovoRoute
@@ -117,6 +125,7 @@ export interface FileRoutesById {
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/financas': typeof AppFinancasRoute
   '/_app/perfil': typeof AppPerfilRoute
+  '/_app/todo': typeof AppTodoRoute
   '/_app/clientes/$id': typeof AppClientesIdRoute
   '/_app/pedidos/$id': typeof AppPedidosIdRoute
   '/_app/pedidos/novo': typeof AppPedidosNovoRoute
@@ -132,6 +141,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/financas'
     | '/perfil'
+    | '/todo'
     | '/clientes/$id'
     | '/pedidos/$id'
     | '/pedidos/novo'
@@ -145,6 +155,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/financas'
     | '/perfil'
+    | '/todo'
     | '/clientes/$id'
     | '/pedidos/$id'
     | '/pedidos/novo'
@@ -159,6 +170,7 @@ export interface FileRouteTypes {
     | '/_app/dashboard'
     | '/_app/financas'
     | '/_app/perfil'
+    | '/_app/todo'
     | '/_app/clientes/$id'
     | '/_app/pedidos/$id'
     | '/_app/pedidos/novo'
@@ -194,6 +206,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/todo': {
+      id: '/_app/todo'
+      path: '/todo'
+      fullPath: '/todo'
+      preLoaderRoute: typeof AppTodoRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/perfil': {
       id: '/_app/perfil'
@@ -266,6 +285,7 @@ interface AppRouteChildren {
   AppDashboardRoute: typeof AppDashboardRoute
   AppFinancasRoute: typeof AppFinancasRoute
   AppPerfilRoute: typeof AppPerfilRoute
+  AppTodoRoute: typeof AppTodoRoute
   AppClientesIdRoute: typeof AppClientesIdRoute
   AppPedidosIdRoute: typeof AppPedidosIdRoute
   AppPedidosNovoRoute: typeof AppPedidosNovoRoute
@@ -278,6 +298,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDashboardRoute: AppDashboardRoute,
   AppFinancasRoute: AppFinancasRoute,
   AppPerfilRoute: AppPerfilRoute,
+  AppTodoRoute: AppTodoRoute,
   AppClientesIdRoute: AppClientesIdRoute,
   AppPedidosIdRoute: AppPedidosIdRoute,
   AppPedidosNovoRoute: AppPedidosNovoRoute,
@@ -295,3 +316,12 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+  }
+}

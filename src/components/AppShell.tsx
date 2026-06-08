@@ -1,16 +1,59 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, Package, Calendar, Users, Wallet, LogOut, User } from "lucide-react";
+import { LayoutDashboard, Package, Calendar, Users, Wallet, LogOut, User, CheckSquare } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
+import { useQuery } from "@tanstack/react-query";
+import { usePedidos } from "@/lib/queries";
+import { supabase } from "@/integrations/supabase/client";
+import { gerarTarefas, diffDias, todayISO } from "@/lib/todo";
 import type { ReactNode } from "react";
 
 const nav = [
   { to: "/dashboard", label: "Resumo", icon: LayoutDashboard },
   { to: "/pedidos", label: "Pedidos", icon: Package },
   { to: "/calendario", label: "Calendário", icon: Calendar },
+  { to: "/todo", label: "To Do", icon: CheckSquare },
   { to: "/clientes", label: "Clientes", icon: Users },
   { to: "/financas", label: "Finanças", icon: Wallet },
 ] as const;
+
+function useTodoBadge() {
+  const { user } = useAuth();
+  const { data: pedidos = [] } = usePedidos();
+  const { data: status = [] } = useQuery({
+    queryKey: ["pedido_tarefas_status", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("pedido_tarefas_status")
+        .select("tarefa_id, feito");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const { data: manuais = [] } = useQuery({
+    queryKey: ["tarefas_manuais", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("tarefas_manuais")
+        .select("id, data, feito");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const tarefas = gerarTarefas(pedidos);
+  const feitos = new Set(status.filter((s: any) => s.feito).map((s: any) => s.tarefa_id));
+  const autoCount = tarefas.filter((t) => {
+    const d = diffDias(t.data);
+    return (d < 0 || d === 0) && !feitos.has(t.id);
+  }).length;
+  const manCount = (manuais as any[]).filter((m) => {
+    const d = diffDias(m.data);
+    return (d < 0 || d === 0) && !m.feito;
+  }).length;
+  return autoCount + manCount;
+}
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { signOut } = useAuth();
