@@ -1,0 +1,536 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth-context";
+import { usePedidos } from "@/lib/queries";
+import {
+  gerarTarefas,
+  ETAPA_LABEL,
+  ETAPA_ORDEM,
+  todayISO,
+  diffDias,
+  labelDia,
+  type Etapa,
+  type Tarefa,
+} from "@/lib/todo";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import { cn } from "@/lib/utils";
+import { Plus, ChevronDown, Trash2, AlertTriangle } from "lucide-react";
+import { toast } from "sonner";
+
+export const Route = createFileRoute("/_app/todo")({
+  component: TodoPage,
+});
+
+type StatusRow = {
+  id: string;
+  tarefa_id: string;
+  feito: boolean;
+  feito_em: string | null;
+};
+
+type ManualRow = {
+  id: string;
+  titulo: string;
+  etapa: string;
+  data: string;
+  feito: boolean;
+  feito_em: string | null;
+  ordem: number;
+};
+
+function useTarefasStatus() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["pedido_tarefas_status", user?.id],
+    enabled: !!user,
+    queryFn: async (): Promise<StatusRow[]> => {
+      const { data, error } = await supabase
+        .from("pedido_tarefas_status")
+        .select("id, tarefa_id, feito, feito_em");
+      if (error) throw error;
+      return (data ?? []) as StatusRow[];
+    },
+  });
+}
+
+function useTarefasManuais() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["tarefas_manuais", user?.id],
+    enabled: !!user,
+    queryFn: async (): Promise<ManualRow[]> => {
+      const { data, error } = await supabase
+        .from("tarefas_manuais")
+        .select("*")
+        .order("data", { ascending: true })
+        .order("ordem", { ascending: true });
+      if (error) throw error;
+      return (data ?? []) as ManualRow[];
+    },
+  });
+}
+
+function useToggleStatus() {
+  const qc = useQueryClient();
+  const { user } = useAuth();
+  return useMutation({
+    mutationFn: async ({
+      tarefa_id,
+      pedido_id,
+      feito,
+    }: {
+      tarefa_id: string;
+      pedido_id?: string | null;
+      feito: boolean;
+    }) => {
+      if (!user) throw new Error("Não autenticado");
+      const { error } = await supabase.from("pedido_tarefas_status").upsert(
+        {
+          user_id: user.id,
+          tarefa_id,
+          pedido_id: pedido_id ?? null,
+          feito,
+          feito_em: feito ? new Date().toISOString() : null,
+        },
+        { onConflict: "user_id,tarefa_id" },
+      );
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["pedido_tarefas_status"] });
+    },
+  });
+}
+
+function useToggleManual() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, feito }: { id: string; feito: boolean }) => {
+      const { error } = await supabase
+        .from("tarefas_manuais")
+        .update({ feito, feito_em: feito ? new Date().toISOString() : null })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["tarefas_manuais"] }),
+  });
+}
+
+function useAddManual() {
+  const qc = useQueryClient();
+  const { user } = useAuth();
+  return useMutation({
+    mutationFn: async (input: { titulo: string; etapa: Etapa; data: string }) => {
+      if (!user) throw new Error("Não autenticado");
+      const { error } = await supabase.from("tarefas_manuais").insert({
+        user_id: user.id,
+        titulo: input.titulo,
+        etapa: input.etapa,
+        data: input.data,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["tarefas_manuais"] }),
+  });
+}
+
+function useDeleteManual() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("tarefas_manuais").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["tarefas_manuais"] }),
+  });
+}
+
+function manualToTarefa(m: ManualRow): Tarefa {
+  const etapa = (ETAPA_ORDEM as string[]).includes(m.etapa) ? (m.etapa as Etapa) : "outro";
+  return {
+    id: `manual:${m.id}`,
+    etapa,
+    data: m.data,
+    titulo: m.titulo,
+    manual_id: m.id,
+    manual_ordem: m.ordem,
+  };
+}
+
+function TodoPage() {
+  const { data: pedidos = [] } = usePedidos();
+  const { data: status = [] } = useTarefasStatus();
+  const { data: manuais = [] } = useTarefasManuais();
+
+  const tarefas = useMemo<Tarefa[]>(() => {
+    const auto = gerarTarefas(pedidos);
+    const mans = manuais.map(manualToTarefa);
+    return [...auto, ...mans];
+  }, [pedidos, manuais]);
+
+  const statusMap = useMemo(() => {
+    const m = new Map<string, StatusRow>();
+    for (const s of status) m.set(s.tarefa_id, s);
+    return m;
+  }, [status]);
+
+  const manualMap = useMemo(() => {
+    const m = new Map<string, ManualRow>();
+    for (const x of manuais) m.set(x.id, x);
+    return m;
+  }, [manuais]);
+
+  function isFeita(t: Tarefa) {
+    if (t.manual_id) return !!manualMap.get(t.manual_id)?.feito;
+    return !!statusMap.get(t.id)?.feito;
+  }
+
+  // janela: próximos 7 dias (D+0..D+6) + atrasados não-feitos
+  const today = todayISO();
+  const visiveis = useMemo(() => {
+    return tarefas.filter((t) => {
+      const diff = diffDias(t.data);
+      if (diff >= 0 && diff <= 6) return true;
+      if (diff < 0 && !isFeita(t)) return true;
+      return false;
+    });
+  }, [tarefas, statusMap, manualMap]);
+
+  // Agrupar por dia, depois etapa
+  const grupos = useMemo(() => {
+    const byDia = new Map<string, Tarefa[]>();
+    for (const t of visiveis) {
+      const arr = byDia.get(t.data) ?? [];
+      arr.push(t);
+      byDia.set(t.data, arr);
+    }
+    const sortedDias = Array.from(byDia.keys()).sort();
+    return sortedDias.map((dia) => {
+      const list = byDia.get(dia)!;
+      const byEtapa = new Map<Etapa, Tarefa[]>();
+      for (const t of list) {
+        const arr = byEtapa.get(t.etapa) ?? [];
+        arr.push(t);
+        byEtapa.set(t.etapa, arr);
+      }
+      const etapas = ETAPA_ORDEM.filter((e) => byEtapa.has(e)).map((e) => ({
+        etapa: e,
+        tarefas: byEtapa.get(e)!.sort((a, b) => a.titulo.localeCompare(b.titulo)),
+      }));
+      return { dia, etapas };
+    });
+  }, [visiveis]);
+
+  // KPIs por etapa na janela
+  const kpis = useMemo(() => {
+    const counters = new Map<Etapa, { total: number; feito: number }>();
+    for (const e of ETAPA_ORDEM) counters.set(e, { total: 0, feito: 0 });
+    for (const t of visiveis) {
+      const c = counters.get(t.etapa)!;
+      c.total += 1;
+      if (isFeita(t)) c.feito += 1;
+    }
+    return ETAPA_ORDEM.filter((e) => counters.get(e)!.total > 0).map((e) => ({
+      etapa: e,
+      ...counters.get(e)!,
+    }));
+  }, [visiveis, statusMap, manualMap]);
+
+  const totalAtrasado = visiveis.filter((t) => diffDias(t.data) < 0 && !isFeita(t)).length;
+
+  return (
+    <div className="space-y-8">
+      <header className="space-y-2">
+        <p className="label-mono">Produção</p>
+        <h1 className="font-display text-4xl md:text-5xl tracking-tight">To Do</h1>
+        <p className="text-muted-foreground font-serif">
+          Próximos 7 dias · checklist por etapa
+        </p>
+      </header>
+
+      {/* KPIs */}
+      <section className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        {kpis.length === 0 && (
+          <p className="col-span-full text-muted-foreground font-serif italic">
+            Nenhuma tarefa nos próximos 7 dias.
+          </p>
+        )}
+        {kpis.map((k) => {
+          const pct = k.total === 0 ? 0 : Math.round((k.feito / k.total) * 100);
+          return (
+            <div
+              key={k.etapa}
+              className="rounded-md border border-border bg-card p-4 space-y-2"
+            >
+              <p className="label-mono text-[0.6rem]">{ETAPA_LABEL[k.etapa]}</p>
+              <p className="font-display text-2xl">
+                {k.feito}
+                <span className="text-muted-foreground text-lg">/{k.total}</span>
+              </p>
+              <div className="h-1 w-full bg-muted rounded">
+                <div
+                  className="h-full bg-foreground rounded transition-all"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+            </div>
+          );
+        })}
+      </section>
+
+      {/* Action bar */}
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div className="text-sm font-serif text-muted-foreground">
+          {totalAtrasado > 0 ? (
+            <span className="inline-flex items-center gap-2 text-destructive">
+              <AlertTriangle className="h-4 w-4" />
+              {totalAtrasado} tarefa{totalAtrasado > 1 ? "s" : ""} atrasada
+              {totalAtrasado > 1 ? "s" : ""}
+            </span>
+          ) : (
+            <span>Tudo em dia.</span>
+          )}
+        </div>
+        <AddManualDialog today={today} />
+      </div>
+
+      {/* Lista por dia */}
+      <section className="space-y-6">
+        {grupos.map((g) => {
+          const atrasado = diffDias(g.dia) < 0;
+          return (
+            <div
+              key={g.dia}
+              className={cn(
+                "rounded-md border bg-card",
+                atrasado ? "border-destructive/40" : "border-border",
+              )}
+            >
+              <div
+                className={cn(
+                  "px-4 py-3 border-b flex items-center justify-between",
+                  atrasado ? "border-destructive/40 bg-destructive/5" : "border-border",
+                )}
+              >
+                <p
+                  className={cn(
+                    "font-display text-lg capitalize",
+                    atrasado && "text-destructive",
+                  )}
+                >
+                  {labelDia(g.dia)}
+                </p>
+              </div>
+              <div className="divide-y divide-border">
+                {g.etapas.map(({ etapa, tarefas: ts }) => (
+                  <div key={etapa} className="px-4 py-3 space-y-2">
+                    <p className="label-mono text-[0.6rem]">{ETAPA_LABEL[etapa]}</p>
+                    <ul className="space-y-1">
+                      {ts.map((t) => (
+                        <TarefaItem
+                          key={t.id}
+                          tarefa={t}
+                          feito={isFeita(t)}
+                          atrasado={diffDias(t.data) < 0}
+                        />
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </section>
+    </div>
+  );
+}
+
+function TarefaItem({
+  tarefa,
+  feito,
+  atrasado,
+}: {
+  tarefa: Tarefa;
+  feito: boolean;
+  atrasado: boolean;
+}) {
+  const toggleStatus = useToggleStatus();
+  const toggleManual = useToggleManual();
+  const deleteManual = useDeleteManual();
+  const [open, setOpen] = useState(false);
+
+  const onToggle = (next: boolean) => {
+    if (tarefa.manual_id) {
+      toggleManual.mutate({ id: tarefa.manual_id, feito: next });
+    } else {
+      toggleStatus.mutate({ tarefa_id: tarefa.id, pedido_id: tarefa.pedido_id, feito: next });
+    }
+  };
+
+  const podeExpandir = !!tarefa.origens && tarefa.origens.length > 0;
+
+  return (
+    <li
+      className={cn(
+        "rounded-md px-2 py-2 transition-colors",
+        feito && "opacity-60",
+        !feito && atrasado && "bg-destructive/5",
+      )}
+    >
+      <div className="flex items-start gap-3">
+        <Checkbox
+          checked={feito}
+          onCheckedChange={(v) => onToggle(!!v)}
+          className="mt-1"
+        />
+        <div className="flex-1 min-w-0">
+          <p
+            className={cn(
+              "font-serif text-base",
+              feito && "line-through",
+              !feito && atrasado && "text-destructive",
+            )}
+          >
+            {tarefa.titulo}
+          </p>
+          {tarefa.descricao && (
+            <p className="text-sm text-muted-foreground font-serif">{tarefa.descricao}</p>
+          )}
+          {tarefa.cliente && (
+            <p className="text-xs text-muted-foreground mt-0.5">{tarefa.cliente}</p>
+          )}
+          {podeExpandir && (
+            <Collapsible open={open} onOpenChange={setOpen}>
+              <CollapsibleTrigger className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1 mt-1">
+                <ChevronDown
+                  className={cn("h-3 w-3 transition-transform", open && "rotate-180")}
+                />
+                {tarefa.origens!.length} pedido{tarefa.origens!.length > 1 ? "s" : ""}
+              </CollapsibleTrigger>
+              <CollapsibleContent className="mt-1 ml-4 space-y-0.5">
+                {tarefa.origens!.map((o, i) => (
+                  <p key={i} className="text-xs text-muted-foreground">
+                    {o.cliente}: {o.quantidade} · entrega {formatBR(o.data_entrega)}
+                  </p>
+                ))}
+              </CollapsibleContent>
+            </Collapsible>
+          )}
+        </div>
+        {tarefa.manual_id && (
+          <button
+            onClick={() => {
+              if (confirm("Excluir esta tarefa?")) deleteManual.mutate(tarefa.manual_id!);
+            }}
+            className="text-muted-foreground hover:text-destructive"
+            aria-label="Excluir"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+    </li>
+  );
+}
+
+function AddManualDialog({ today }: { today: string }) {
+  const [open, setOpen] = useState(false);
+  const [titulo, setTitulo] = useState("");
+  const [etapa, setEtapa] = useState<Etapa>("outro");
+  const [data, setData] = useState(today);
+  const add = useAddManual();
+
+  const submit = async () => {
+    if (!titulo.trim()) {
+      toast.error("Informe o título");
+      return;
+    }
+    await add.mutateAsync({ titulo: titulo.trim(), etapa, data });
+    toast.success("Tarefa adicionada");
+    setTitulo("");
+    setEtapa("outro");
+    setData(today);
+    setOpen(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button size="sm" className="gap-2">
+          <Plus className="h-4 w-4" /> Adicionar tarefa
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Nova tarefa</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-3">
+          <div className="space-y-1">
+            <Label>Título</Label>
+            <Input value={titulo} onChange={(e) => setTitulo(e.target.value)} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <Label>Etapa</Label>
+              <Select value={etapa} onValueChange={(v) => setEtapa(v as Etapa)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {ETAPA_ORDEM.map((e) => (
+                    <SelectItem key={e} value={e}>
+                      {ETAPA_LABEL[e]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <Label>Data</Label>
+              <Input type="date" value={data} onChange={(e) => setData(e.target.value)} />
+            </div>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => setOpen(false)}>
+            Cancelar
+          </Button>
+          <Button onClick={submit} disabled={add.isPending}>
+            Adicionar
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function formatBR(iso: string): string {
+  const d = new Date(iso + "T00:00:00");
+  return new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short" }).format(d);
+}

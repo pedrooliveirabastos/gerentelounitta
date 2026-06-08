@@ -44,6 +44,50 @@ export type Database = {
         }
         Relationships: []
       }
+      pedido_tarefas_status: {
+        Row: {
+          created_at: string
+          feito: boolean
+          feito_em: string | null
+          id: string
+          ordem: number | null
+          pedido_id: string | null
+          tarefa_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          feito?: boolean
+          feito_em?: string | null
+          id?: string
+          ordem?: number | null
+          pedido_id?: string | null
+          tarefa_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          feito?: boolean
+          feito_em?: string | null
+          id?: string
+          ordem?: number | null
+          pedido_id?: string | null
+          tarefa_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pedido_tarefas_status_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pedidos: {
         Row: {
           cliente_id: string | null
@@ -159,6 +203,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      tarefas_manuais: {
+        Row: {
+          created_at: string
+          data: string
+          etapa: string
+          feito: boolean
+          feito_em: string | null
+          id: string
+          ordem: number
+          titulo: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          data: string
+          etapa?: string
+          feito?: boolean
+          feito_em?: string | null
+          id?: string
+          ordem?: number
+          titulo: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          data?: string
+          etapa?: string
+          feito?: boolean
+          feito_em?: string | null
+          id?: string
+          ordem?: number
+          titulo?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       transacoes: {
         Row: {

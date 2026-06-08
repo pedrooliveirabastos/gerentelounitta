@@ -1,21 +1,65 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, Package, Calendar, Users, Wallet, LogOut, User } from "lucide-react";
+import { LayoutDashboard, Package, Calendar, Users, Wallet, LogOut, User, CheckSquare } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
+import { useQuery } from "@tanstack/react-query";
+import { usePedidos } from "@/lib/queries";
+import { supabase } from "@/integrations/supabase/client";
+import { gerarTarefas, diffDias, todayISO } from "@/lib/todo";
 import type { ReactNode } from "react";
 
 const nav = [
   { to: "/dashboard", label: "Resumo", icon: LayoutDashboard },
   { to: "/pedidos", label: "Pedidos", icon: Package },
   { to: "/calendario", label: "Calendário", icon: Calendar },
+  { to: "/todo", label: "To Do", icon: CheckSquare },
   { to: "/clientes", label: "Clientes", icon: Users },
   { to: "/financas", label: "Finanças", icon: Wallet },
 ] as const;
+
+function useTodoBadge() {
+  const { user } = useAuth();
+  const { data: pedidos = [] } = usePedidos();
+  const { data: status = [] } = useQuery({
+    queryKey: ["pedido_tarefas_status", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("pedido_tarefas_status")
+        .select("tarefa_id, feito");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const { data: manuais = [] } = useQuery({
+    queryKey: ["tarefas_manuais", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("tarefas_manuais")
+        .select("id, data, feito");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const tarefas = gerarTarefas(pedidos);
+  const feitos = new Set(status.filter((s: any) => s.feito).map((s: any) => s.tarefa_id));
+  const autoCount = tarefas.filter((t) => {
+    const d = diffDias(t.data);
+    return (d < 0 || d === 0) && !feitos.has(t.id);
+  }).length;
+  const manCount = (manuais as any[]).filter((m) => {
+    const d = diffDias(m.data);
+    return (d < 0 || d === 0) && !m.feito;
+  }).length;
+  return autoCount + manCount;
+}
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const todoBadge = useTodoBadge();
 
   const handleSignOut = async () => {
     await signOut();
@@ -35,6 +79,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <nav className="flex-1 px-3 space-y-0.5">
           {nav.map(({ to, label, icon: Icon }) => {
             const active = location.pathname === to || location.pathname.startsWith(to + "/");
+            const showBadge = to === "/todo" && todoBadge > 0;
             return (
               <Link
                 key={to}
@@ -48,7 +93,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                 )}
               >
                 <Icon className="h-4 w-4" strokeWidth={1.5} />
-                <span>{label}</span>
+                <span className="flex-1">{label}</span>
+                {showBadge && (
+                  <span className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-destructive text-destructive-foreground text-[0.65rem] font-mono">
+                    {todoBadge}
+                  </span>
+                )}
               </Link>
             );
           })}
@@ -104,20 +154,26 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Mobile bottom nav */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-border bg-background/95 backdrop-blur">
-        <div className="grid grid-cols-5">
+        <div className="grid grid-cols-6">
           {nav.map(({ to, label, icon: Icon }) => {
             const active = location.pathname === to || location.pathname.startsWith(to + "/");
+            const showBadge = to === "/todo" && todoBadge > 0;
             return (
               <Link
                 key={to}
                 to={to}
                 className={cn(
-                  "flex flex-col items-center gap-1 py-2.5 text-[0.65rem] font-mono uppercase tracking-wider",
+                  "relative flex flex-col items-center gap-1 py-2.5 text-[0.65rem] font-mono uppercase tracking-wider",
                   active ? "text-foreground" : "text-muted-foreground",
                 )}
               >
                 <Icon className="h-4 w-4" strokeWidth={1.5} />
                 <span>{label}</span>
+                {showBadge && (
+                  <span className="absolute top-1 right-3 inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-destructive text-destructive-foreground text-[0.55rem]">
+                    {todoBadge}
+                  </span>
+                )}
               </Link>
             );
           })}
