@@ -200,7 +200,7 @@ export function gerarTarefas(pedidos: Pedido[]): Tarefa[] {
 
   for (const p of ativos) {
     const tipo = (p.tipo_produto ?? "").toLowerCase().replace(/\s*\+\s*/g, "_").replace(/\s+/g, "_");
-    const temDoces = tipo === "doce" || tipo === "bolo_doces";
+    const temDoces = tipo === "doce" || tipo === "bolo_doces" || tipo === "combo";
     if (!temDoces) continue;
     const itens = parseSaborDoces(p.sabor_doces, p.quantidade);
     if (itens.length === 0) continue;
