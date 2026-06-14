@@ -41,10 +41,31 @@ import {
 import { cn } from "@/lib/utils";
 import { Plus, ChevronDown, Trash2, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
+import { useRouter } from "@tanstack/react-router";
+import { useEffect } from "react";
 
 export const Route = createFileRoute("/_app/todo")({
   component: TodoPage,
+  errorComponent: TodoError,
 });
+
+function TodoError({ error, reset }: { error: Error; reset: () => void }) {
+  const router = useRouter();
+  useEffect(() => {
+    // Auto-retry uma vez — costuma ser corrida de auth/sessão
+    const t = setTimeout(() => {
+      router.invalidate();
+      reset();
+    }, 300);
+    return () => clearTimeout(t);
+  }, [router, reset]);
+  return (
+    <div className="py-10 text-center space-y-2">
+      <p className="label-mono text-muted-foreground">recarregando…</p>
+      <p className="font-serif italic text-muted-foreground text-sm">{error.message}</p>
+    </div>
+  );
+}
 
 type StatusRow = {
   id: string;
