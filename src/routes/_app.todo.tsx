@@ -209,9 +209,14 @@ function TodoPage() {
   const { data: manuais = [] } = useTarefasManuais();
 
   const tarefas = useMemo<Tarefa[]>(() => {
-    const auto = gerarTarefas(pedidos);
-    const mans = manuais.map(manualToTarefa);
-    return [...auto, ...mans];
+    try {
+      const auto = gerarTarefas(pedidos);
+      const mans = manuais.map(manualToTarefa);
+      return [...auto, ...mans];
+    } catch (e) {
+      console.error("[todo] gerarTarefas failed", e);
+      return manuais.map(manualToTarefa);
+    }
   }, [pedidos, manuais]);
 
   const statusMap = useMemo(() => {
