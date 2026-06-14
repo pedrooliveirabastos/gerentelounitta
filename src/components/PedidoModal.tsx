@@ -92,12 +92,17 @@ function PedidoModalBody({ pedidoId, onClose }: { pedidoId: string; onClose: () 
 
   const handlePagar = async () => {
     try {
+      const total = Number(pedido.valor_total);
       await pagarMut.mutateAsync({
         id: pedido.id,
         nome_cliente: pedido.nome_cliente,
         nome_produto: pedido.nome_produto,
         data_entrega: pedido.data_entrega,
-        valor_recebido: Number(pedido.valor_total),
+        // Para pedidos zerados (cortesia), o trigger ignora valor_recebido —
+        // marcamos o status diretamente.
+        ...(total <= 0
+          ? { status_pagamento: "pago" }
+          : { valor_recebido: total }),
       });
       toast.success("Pedido marcado como pago");
       setConfirmPagar(false);
