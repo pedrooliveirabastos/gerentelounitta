@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth-context";
@@ -41,10 +41,31 @@ import {
 import { cn } from "@/lib/utils";
 import { Plus, ChevronDown, Trash2, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
+import { useRouter } from "@tanstack/react-router";
+
 
 export const Route = createFileRoute("/_app/todo")({
   component: TodoPage,
+  errorComponent: TodoError,
 });
+
+function TodoError({ error, reset }: { error: Error; reset: () => void }) {
+  const router = useRouter();
+  useEffect(() => {
+    // Auto-retry uma vez — costuma ser corrida de auth/sessão
+    const t = setTimeout(() => {
+      router.invalidate();
+      reset();
+    }, 300);
+    return () => clearTimeout(t);
+  }, [router, reset]);
+  return (
+    <div className="py-10 text-center space-y-2">
+      <p className="label-mono text-muted-foreground">recarregando…</p>
+      <p className="font-serif italic text-muted-foreground text-sm">{error.message}</p>
+    </div>
+  );
+}
 
 type StatusRow = {
   id: string;
@@ -188,9 +209,14 @@ function TodoPage() {
   const { data: manuais = [] } = useTarefasManuais();
 
   const tarefas = useMemo<Tarefa[]>(() => {
-    const auto = gerarTarefas(pedidos);
-    const mans = manuais.map(manualToTarefa);
-    return [...auto, ...mans];
+    try {
+      const auto = gerarTarefas(pedidos);
+      const mans = manuais.map(manualToTarefa);
+      return [...auto, ...mans];
+    } catch (e) {
+      console.error("[todo] gerarTarefas failed", e);
+      return manuais.map(manualToTarefa);
+    }
   }, [pedidos, manuais]);
 
   const statusMap = useMemo(() => {
