@@ -42,7 +42,7 @@ import { cn } from "@/lib/utils";
 import { Plus, ChevronDown, Trash2, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { useRouter } from "@tanstack/react-router";
-import { useEffect } from "react";
+
 
 export const Route = createFileRoute("/_app/todo")({
   component: TodoPage,
