@@ -364,9 +364,10 @@ function TodoPage() {
         <div className="flex items-center gap-2">
           <Select value={filtro} onValueChange={(v) => setFiltro(v as Filtro)}>
             <SelectTrigger className="h-8 w-[220px] text-xs">
-              <SelectValue />
+              <SelectValue placeholder="Filtrar tarefas…" />
             </SelectTrigger>
             <SelectContent>
+              <SelectItem value="">Todas as tarefas</SelectItem>
               <SelectItem value="pendentes">Hoje + atrasados pendentes</SelectItem>
               <SelectItem value="hoje">Apenas hoje</SelectItem>
               <SelectItem value="semana">Próximos 7 dias</SelectItem>
@@ -377,12 +378,12 @@ function TodoPage() {
               ))}
             </SelectContent>
           </Select>
-          {filtro !== "pendentes" && (
+          {filtro !== "" && (
             <Button
               variant="ghost"
               size="icon"
               className="h-8 w-8"
-              onClick={() => setFiltro("pendentes")}
+              onClick={() => setFiltro("")}
               title="Limpar filtro"
             >
               <X className="h-4 w-4" />
