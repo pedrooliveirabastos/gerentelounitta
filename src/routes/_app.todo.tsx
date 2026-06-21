@@ -272,9 +272,9 @@ function TodoPage() {
     });
   }, [visiveis]);
 
-  // KPIs por etapa — apenas hoje
+  // KPIs por etapa — hoje + atrasados
   const kpis = useMemo(() => {
-    const hojeTarefas = visiveis.filter((t) => diffDias(t.data) === 0);
+    const hojeTarefas = visiveis.filter((t) => diffDias(t.data) <= 0);
     const counters = new Map<Etapa, { total: number; feito: number }>();
     for (const e of ETAPA_ORDEM) counters.set(e, { total: 0, feito: 0 });
     for (const t of hojeTarefas) {
