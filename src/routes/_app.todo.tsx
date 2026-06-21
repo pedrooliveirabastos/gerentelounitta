@@ -238,16 +238,31 @@ function TodoPage() {
     return !!statusMap.get(t.id)?.feito;
   }
 
-  // janela: próximos 7 dias (D+0..D+6) + atrasados não-feitos
+  // Filtro
+  type Filtro = "pendentes" | "hoje" | "semana" | `etapa:${Etapa}`;
+  const [filtro, setFiltro] = useState<Filtro>("pendentes");
+
   const today = todayISO();
   const visiveis = useMemo(() => {
     return tarefas.filter((t) => {
       const diff = diffDias(t.data);
-      if (diff >= 0 && diff <= 6) return true;
-      if (diff < 0) return true;
-      return false;
+      // janela base: atrasados + próximos 7 dias
+      const naJanela = diff <= 6;
+      if (!naJanela) return false;
+      if (filtro === "pendentes") {
+        return diff < 0 ? !isFeita(t) : diff === 0;
+      }
+      if (filtro === "hoje") return diff === 0;
+      if (filtro === "semana") return diff >= 0 && diff <= 6;
+      if (filtro.startsWith("etapa:")) {
+        const e = filtro.slice(6) as Etapa;
+        return t.etapa === e;
+      }
+      return true;
     });
-  }, [tarefas]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tarefas, filtro, statusMap, manualMap]);
+
 
   // Agrupar por dia, depois etapa
   const grupos = useMemo(() => {
@@ -345,8 +360,28 @@ function TodoPage() {
             <span>Tudo em dia.</span>
           )}
         </div>
-        <AddManualDialog today={today} />
+        <div className="flex items-center gap-2">
+          <Select value={filtro} onValueChange={(v) => setFiltro(v as Filtro)}>
+            <SelectTrigger className="h-8 w-[220px] text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="pendentes">Hoje + atrasados pendentes</SelectItem>
+              <SelectItem value="hoje">Apenas hoje</SelectItem>
+              <SelectItem value="semana">Próximos 7 dias</SelectItem>
+              {ETAPA_ORDEM.map((e) => (
+                <SelectItem key={e} value={`etapa:${e}`}>
+                  Apenas {ETAPA_LABEL[e].toLowerCase()}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <AddManualDialog today={today} />
+        </div>
       </div>
+
+
+
 
       {/* Lista por dia */}
       <section className="space-y-6">
