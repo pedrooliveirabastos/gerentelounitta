@@ -360,8 +360,25 @@ function TodoPage() {
             <span>Tudo em dia.</span>
           )}
         </div>
-        <AddManualDialog today={today} />
-      </div>
+        <div className="flex items-center gap-2">
+          <Select value={filtro} onValueChange={(v) => setFiltro(v as Filtro)}>
+            <SelectTrigger className="h-8 w-[220px] text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="pendentes">Hoje + atrasados pendentes</SelectItem>
+              <SelectItem value="hoje">Apenas hoje</SelectItem>
+              <SelectItem value="semana">Próximos 7 dias</SelectItem>
+              {ETAPA_ORDEM.map((e) => (
+                <SelectItem key={e} value={`etapa:${e}`}>
+                  Apenas {ETAPA_LABEL[e].toLowerCase()}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <AddManualDialog today={today} />
+        </div>
+
 
       {/* Lista por dia */}
       <section className="space-y-6">
