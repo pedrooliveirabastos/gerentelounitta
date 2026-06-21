@@ -378,6 +378,9 @@ function TodoPage() {
           </Select>
           <AddManualDialog today={today} />
         </div>
+      </div>
+
+
 
 
       {/* Lista por dia */}
