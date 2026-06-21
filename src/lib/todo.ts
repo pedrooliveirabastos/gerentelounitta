@@ -202,7 +202,13 @@ export function gerarTarefas(pedidos: Pedido[]): Tarefa[] {
     const tipo = (p.tipo_produto ?? "").toLowerCase().replace(/\s*\+\s*/g, "_").replace(/\s+/g, "_");
     const temDoces = tipo === "doce" || tipo === "bolo_doces" || tipo === "combo";
     if (!temDoces) continue;
-    const itens = parseSaborDoces(p.sabor_doces, p.quantidade);
+    let itens: ItemDoceParsed[];
+    if (tipo === "combo") {
+      const tam = normalizaTamanhoBolo(p.tamanho, tipo);
+      itens = docesDoCombo(tam);
+    } else {
+      itens = parseSaborDoces(p.sabor_doces, p.quantidade);
+    }
     if (itens.length === 0) continue;
     const dEntrega = p.data_entrega;
     const dataFazer = addDays(dEntrega, -2);
