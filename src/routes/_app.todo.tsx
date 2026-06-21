@@ -238,16 +238,31 @@ function TodoPage() {
     return !!statusMap.get(t.id)?.feito;
   }
 
-  // janela: próximos 7 dias (D+0..D+6) + atrasados não-feitos
+  // Filtro
+  type Filtro = "pendentes" | "hoje" | "semana" | `etapa:${Etapa}`;
+  const [filtro, setFiltro] = useState<Filtro>("pendentes");
+
   const today = todayISO();
   const visiveis = useMemo(() => {
     return tarefas.filter((t) => {
       const diff = diffDias(t.data);
-      if (diff >= 0 && diff <= 6) return true;
-      if (diff < 0) return true;
-      return false;
+      // janela base: atrasados + próximos 7 dias
+      const naJanela = diff <= 6;
+      if (!naJanela) return false;
+      if (filtro === "pendentes") {
+        return diff < 0 ? !isFeita(t) : diff === 0;
+      }
+      if (filtro === "hoje") return diff === 0;
+      if (filtro === "semana") return diff >= 0 && diff <= 6;
+      if (filtro.startsWith("etapa:")) {
+        const e = filtro.slice(6) as Etapa;
+        return t.etapa === e;
+      }
+      return true;
     });
-  }, [tarefas]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tarefas, filtro, statusMap, manualMap]);
+
 
   // Agrupar por dia, depois etapa
   const grupos = useMemo(() => {
