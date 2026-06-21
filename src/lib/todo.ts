@@ -117,6 +117,20 @@ function parseSaborDoces(saborDoces: string | null | undefined, quantidade: numb
   return out.filter((i) => i.sabor);
 }
 
+function docesDoCombo(tamanho: "P" | "M" | "G" | null): ItemDoceParsed[] {
+  if (tamanho === "P") return [{ sabor: "Brigadeiro chocolate ao leite", quantidade: 30 }];
+  if (tamanho === "M")
+    return [
+      { sabor: "Brigadeiro chocolate ao leite", quantidade: 30 },
+      { sabor: "Beijinho", quantidade: 30 },
+    ];
+  if (tamanho === "G")
+    return [
+      { sabor: "Brigadeiro chocolate ao leite", quantidade: 50 },
+      { sabor: "Beijinho", quantidade: 50 },
+    ];
+  return [];
+
 function fmtReceitasDoce(qtd: number): string {
   const rec = qtd / 20;
   if (rec === 0) return "";
