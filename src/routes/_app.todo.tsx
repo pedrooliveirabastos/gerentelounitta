@@ -239,8 +239,8 @@ function TodoPage() {
   }
 
   // Filtro
-  type Filtro = "" | "pendentes" | "hoje" | "semana" | `etapa:${Etapa}`;
-  const [filtro, setFiltro] = useState<Filtro>("");
+  type Filtro = "todas" | "pendentes" | "hoje" | "semana" | `etapa:${Etapa}`;
+  const [filtro, setFiltro] = useState<Filtro>("todas");
 
   const today = todayISO();
   const visiveis = useMemo(() => {
@@ -249,7 +249,7 @@ function TodoPage() {
       // janela base: atrasados + próximos 7 dias
       const naJanela = diff <= 6;
       if (!naJanela) return false;
-      if (filtro === "") return true;
+      if (filtro === "todas") return true;
       if (filtro === "pendentes") {
         return diff < 0 ? !isFeita(t) : diff === 0;
       }
@@ -367,7 +367,7 @@ function TodoPage() {
               <SelectValue placeholder="Filtrar tarefas…" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">Todas as tarefas</SelectItem>
+              <SelectItem value="todas">Todas as tarefas</SelectItem>
               <SelectItem value="pendentes">Hoje + atrasados pendentes</SelectItem>
               <SelectItem value="hoje">Apenas hoje</SelectItem>
               <SelectItem value="semana">Próximos 7 dias</SelectItem>
@@ -378,12 +378,12 @@ function TodoPage() {
               ))}
             </SelectContent>
           </Select>
-          {filtro !== "" && (
+          {filtro !== "todas" && (
             <Button
               variant="ghost"
               size="icon"
               className="h-8 w-8"
-              onClick={() => setFiltro("")}
+              onClick={() => setFiltro("todas")}
               title="Limpar filtro"
             >
               <X className="h-4 w-4" />
