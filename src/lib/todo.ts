@@ -117,6 +117,23 @@ function parseSaborDoces(saborDoces: string | null | undefined, quantidade: numb
   return out.filter((i) => i.sabor);
 }
 
+function docesDoCombo(tamanho: "P" | "M" | "G" | null): ItemDoceParsed[] {
+  if (tamanho === "P") return [{ sabor: "Brigadeiro chocolate ao leite", quantidade: 30 }];
+  if (tamanho === "M")
+    return [
+      { sabor: "Brigadeiro chocolate ao leite", quantidade: 30 },
+      { sabor: "Beijinho", quantidade: 30 },
+    ];
+  if (tamanho === "G")
+    return [
+      { sabor: "Brigadeiro chocolate ao leite", quantidade: 50 },
+      { sabor: "Beijinho", quantidade: 50 },
+    ];
+  return [];
+}
+
+
+
 function fmtReceitasDoce(qtd: number): string {
   const rec = qtd / 20;
   if (rec === 0) return "";
@@ -202,7 +219,13 @@ export function gerarTarefas(pedidos: Pedido[]): Tarefa[] {
     const tipo = (p.tipo_produto ?? "").toLowerCase().replace(/\s*\+\s*/g, "_").replace(/\s+/g, "_");
     const temDoces = tipo === "doce" || tipo === "bolo_doces" || tipo === "combo";
     if (!temDoces) continue;
-    const itens = parseSaborDoces(p.sabor_doces, p.quantidade);
+    let itens: ItemDoceParsed[];
+    if (tipo === "combo") {
+      const tam = normalizaTamanhoBolo(p.tamanho, tipo);
+      itens = docesDoCombo(tam);
+    } else {
+      itens = parseSaborDoces(p.sabor_doces, p.quantidade);
+    }
     if (itens.length === 0) continue;
     const dEntrega = p.data_entrega;
     const dataFazer = addDays(dEntrega, -2);
