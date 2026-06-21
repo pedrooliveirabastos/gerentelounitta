@@ -239,8 +239,8 @@ function TodoPage() {
   }
 
   // Filtro
-  type Filtro = "pendentes" | "hoje" | "semana" | `etapa:${Etapa}`;
-  const [filtro, setFiltro] = useState<Filtro>("pendentes");
+  type Filtro = "" | "pendentes" | "hoje" | "semana" | `etapa:${Etapa}`;
+  const [filtro, setFiltro] = useState<Filtro>("");
 
   const today = todayISO();
   const visiveis = useMemo(() => {
@@ -249,6 +249,7 @@ function TodoPage() {
       // janela base: atrasados + próximos 7 dias
       const naJanela = diff <= 6;
       if (!naJanela) return false;
+      if (filtro === "") return true;
       if (filtro === "pendentes") {
         return diff < 0 ? !isFeita(t) : diff === 0;
       }
