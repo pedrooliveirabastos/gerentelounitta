@@ -376,6 +376,17 @@ function TodoPage() {
               ))}
             </SelectContent>
           </Select>
+          {filtro !== "pendentes" && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              onClick={() => setFiltro("pendentes")}
+              title="Limpar filtro"
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          )}
           <AddManualDialog today={today} />
         </div>
       </div>
