@@ -176,7 +176,9 @@ function useAddManual() {
       });
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["tarefas_manuais"] }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["tarefas_manuais"], refetchType: "all" });
+    },
   });
 }
 
