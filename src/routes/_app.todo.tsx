@@ -266,7 +266,7 @@ function TodoPage() {
       }
       const etapas = ETAPA_ORDEM.filter((e) => byEtapa.has(e)).map((e) => ({
         etapa: e,
-        tarefas: byEtapa.get(e)!.sort((a, b) => a.titulo.localeCompare(b.titulo)),
+        tarefas: byEtapa.get(e)!.sort((a, b) => (a.titulo ?? "").localeCompare(b.titulo ?? "")),
       }));
       return { dia, etapas };
     });
