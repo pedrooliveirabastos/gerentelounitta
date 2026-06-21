@@ -39,7 +39,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
-import { Plus, ChevronDown, Trash2, AlertTriangle } from "lucide-react";
+import { Plus, ChevronDown, Trash2, AlertTriangle, X } from "lucide-react";
 import { toast } from "sonner";
 import { useRouter } from "@tanstack/react-router";
 
