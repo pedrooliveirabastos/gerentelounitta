@@ -130,6 +130,9 @@ function docesDoCombo(tamanho: "P" | "M" | "G" | null): ItemDoceParsed[] {
       { sabor: "Beijinho", quantidade: 50 },
     ];
   return [];
+}
+
+
 
 function fmtReceitasDoce(qtd: number): string {
   const rec = qtd / 20;
