@@ -113,7 +113,7 @@ function PedidosListPage() {
   }, [list]);
 
   const hasActiveFilters =
-    statusFilter !== "ativos" || pagamentoFilter !== "todos" || periodoFilter !== "todos" || mesFilter !== "todos";
+    statusFilter !== "todos" || pagamentoFilter !== "todos" || periodoFilter !== "todos" || mesFilter !== "todos";
 
   return (
     <div className="space-y-8">
