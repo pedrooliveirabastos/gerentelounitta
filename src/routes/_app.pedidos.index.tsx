@@ -32,12 +32,25 @@ const PAGAMENTO_LABEL: Record<string, string> = {
   pago: "Pago",
 };
 
+const MESES_PT = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+
 function PedidosListPage() {
   const { data: pedidos = [], isLoading } = usePedidos();
   const [q, setQ] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("ativos");
   const [pagamentoFilter, setPagamentoFilter] = useState<string>("todos");
   const [periodoFilter, setPeriodoFilter] = useState<string>("todos");
+  const [mesFilter, setMesFilter] = useState<string>("todos"); // formato YYYY-MM
+
+  // Lista de meses disponíveis (com base nos pedidos)
+  const mesesDisponiveis = useMemo(() => {
+    const set = new Set<string>();
+    for (const p of pedidos) {
+      const [y, m] = p.data_entrega.split("-");
+      set.add(`${y}-${m}`);
+    }
+    return Array.from(set).sort().reverse();
+  }, [pedidos]);
 
   const list = useMemo(() => {
     const term = q.trim().toLowerCase();
@@ -51,6 +64,11 @@ function PedidosListPage() {
 
       // Pagamento
       if (pagamentoFilter !== "todos" && p.status_pagamento !== pagamentoFilter) return false;
+
+      // Mês específico
+      if (mesFilter !== "todos") {
+        if (!p.data_entrega.startsWith(mesFilter)) return false;
+      }
 
       // Período (data_entrega)
       if (periodoFilter !== "todos") {
@@ -81,10 +99,21 @@ function PedidosListPage() {
         (p.telefone_cliente ?? "").toLowerCase().includes(term)
       );
     });
-  }, [pedidos, q, statusFilter, pagamentoFilter, periodoFilter]);
+  }, [pedidos, q, statusFilter, pagamentoFilter, periodoFilter, mesFilter]);
+
+  const kpi = useMemo(() => {
+    let total = 0;
+    let recebido = 0;
+    for (const p of list) {
+      if (p.status === "cancelado") continue;
+      total += Number(p.valor_total);
+      recebido += Number(p.valor_recebido);
+    }
+    return { count: list.length, total, recebido, falta: Math.max(0, total - recebido) };
+  }, [list]);
 
   const hasActiveFilters =
-    statusFilter !== "ativos" || pagamentoFilter !== "todos" || periodoFilter !== "todos";
+    statusFilter !== "ativos" || pagamentoFilter !== "todos" || periodoFilter !== "todos" || mesFilter !== "todos";
 
   return (
     <div className="space-y-8">
@@ -101,6 +130,13 @@ function PedidosListPage() {
           Novo pedido
         </Link>
       </header>
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <KpiCard label="Pedidos" value={String(kpi.count)} />
+        <KpiCard label="Total" value={brl(kpi.total)} />
+        <KpiCard label="Recebido" value={brl(kpi.recebido)} />
+        <KpiCard label="A receber" value={brl(kpi.falta)} />
+      </div>
 
       <div className="space-y-3">
         <div className="relative">
@@ -151,12 +187,25 @@ function PedidosListPage() {
               { value: "futuros", label: "Futuros" },
             ]}
           />
+          <FilterSelect
+            label="Mês"
+            value={mesFilter}
+            onChange={setMesFilter}
+            options={[
+              { value: "todos", label: "Todos" },
+              ...mesesDisponiveis.map((ym) => {
+                const [y, m] = ym.split("-");
+                return { value: ym, label: `${MESES_PT[Number(m) - 1]}/${y.slice(2)}` };
+              }),
+            ]}
+          />
           {hasActiveFilters ? (
             <button
               onClick={() => {
                 setStatusFilter("ativos");
                 setPagamentoFilter("todos");
                 setPeriodoFilter("todos");
+                setMesFilter("todos");
               }}
               className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[0.65rem] font-mono uppercase tracking-[0.14em] text-muted-foreground hover:text-foreground transition-colors"
             >
@@ -227,6 +276,15 @@ function PedidosListPage() {
           })}
         </ul>
       )}
+    </div>
+  );
+}
+
+function KpiCard({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="surface-card px-4 py-3">
+      <p className="label-mono">{label}</p>
+      <p className="font-display text-2xl mt-1 truncate">{value}</p>
     </div>
   );
 }

@@ -4,16 +4,25 @@ import { useClientes, usePedidos } from "@/lib/queries";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
 import { brl } from "@/lib/format";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@/components/ui/select";
 
 export const Route = createFileRoute("/_app/clientes/")({
   head: () => ({ meta: [{ title: "Clientes · Lounitta" }] }),
   component: ClientesListPage,
 });
 
+type Ordenacao = "nome" | "mais_pedidos" | "maior_valor";
+
 function ClientesListPage() {
   const { data: clientes = [], isLoading } = useClientes();
   const { data: pedidos = [] } = usePedidos();
   const [q, setQ] = useState("");
+  const [ordenacao, setOrdenacao] = useState<Ordenacao>("nome");
 
   const stats = useMemo(() => {
     const map = new Map<string, { count: number; total: number }>();
@@ -29,12 +38,22 @@ function ClientesListPage() {
 
   const list = useMemo(() => {
     const term = q.trim().toLowerCase();
-    if (!term) return clientes;
-    return clientes.filter((c) =>
-      c.nome.toLowerCase().includes(term) ||
-      (c.telefone ?? "").toLowerCase().includes(term),
-    );
-  }, [clientes, q]);
+    const filtered = !term
+      ? [...clientes]
+      : clientes.filter((c) =>
+          c.nome.toLowerCase().includes(term) ||
+          (c.telefone ?? "").toLowerCase().includes(term),
+        );
+
+    if (ordenacao === "mais_pedidos") {
+      filtered.sort((a, b) => (stats.get(b.id)?.count ?? 0) - (stats.get(a.id)?.count ?? 0));
+    } else if (ordenacao === "maior_valor") {
+      filtered.sort((a, b) => (stats.get(b.id)?.total ?? 0) - (stats.get(a.id)?.total ?? 0));
+    } else {
+      filtered.sort((a, b) => a.nome.localeCompare(b.nome));
+    }
+    return filtered;
+  }, [clientes, q, ordenacao, stats]);
 
   return (
     <div className="space-y-8">
@@ -46,14 +65,29 @@ function ClientesListPage() {
         </p>
       </header>
 
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
-        <Input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Buscar por nome ou telefone…"
-          className="pl-9 bg-card font-serif text-base h-11"
-        />
+      <div className="flex flex-wrap gap-2 items-center">
+        <div className="relative flex-1 min-w-[240px]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
+          <Input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Buscar por nome ou telefone…"
+            className="pl-9 bg-card font-serif text-base h-11"
+          />
+        </div>
+        <Select value={ordenacao} onValueChange={(v) => setOrdenacao(v as Ordenacao)}>
+          <SelectTrigger className="h-11 w-auto min-w-[200px] gap-2 bg-card font-mono text-[0.7rem] uppercase tracking-[0.14em]">
+            <span className="text-muted-foreground">Ordenar:</span>
+            <span className="text-foreground">
+              {ordenacao === "nome" ? "Nome (A-Z)" : ordenacao === "mais_pedidos" ? "Mais pedidos" : "Maior valor"}
+            </span>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="nome" className="font-serif">Nome (A-Z)</SelectItem>
+            <SelectItem value="mais_pedidos" className="font-serif">Mais pedidos</SelectItem>
+            <SelectItem value="maior_valor" className="font-serif">Maior valor</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
 
       {isLoading ? (
