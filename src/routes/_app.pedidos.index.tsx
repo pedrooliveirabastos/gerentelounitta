@@ -131,6 +131,13 @@ function PedidosListPage() {
         </Link>
       </header>
 
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <KpiCard label="Pedidos" value={String(kpi.count)} />
+        <KpiCard label="Total" value={brl(kpi.total)} />
+        <KpiCard label="Recebido" value={brl(kpi.recebido)} />
+        <KpiCard label="A receber" value={brl(kpi.falta)} />
+      </div>
+
       <div className="space-y-3">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
@@ -180,12 +187,25 @@ function PedidosListPage() {
               { value: "futuros", label: "Futuros" },
             ]}
           />
+          <FilterSelect
+            label="Mês"
+            value={mesFilter}
+            onChange={setMesFilter}
+            options={[
+              { value: "todos", label: "Todos" },
+              ...mesesDisponiveis.map((ym) => {
+                const [y, m] = ym.split("-");
+                return { value: ym, label: `${MESES_PT[Number(m) - 1]}/${y.slice(2)}` };
+              }),
+            ]}
+          />
           {hasActiveFilters ? (
             <button
               onClick={() => {
                 setStatusFilter("ativos");
                 setPagamentoFilter("todos");
                 setPeriodoFilter("todos");
+                setMesFilter("todos");
               }}
               className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[0.65rem] font-mono uppercase tracking-[0.14em] text-muted-foreground hover:text-foreground transition-colors"
             >
