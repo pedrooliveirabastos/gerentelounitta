@@ -37,7 +37,7 @@ const MESES_PT = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set",
 function PedidosListPage() {
   const { data: pedidos = [], isLoading } = usePedidos();
   const [q, setQ] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("ativos");
+  const [statusFilter, setStatusFilter] = useState<string>("todos");
   const [pagamentoFilter, setPagamentoFilter] = useState<string>("todos");
   const [periodoFilter, setPeriodoFilter] = useState<string>("todos");
   const [mesFilter, setMesFilter] = useState<string>("todos"); // formato YYYY-MM
