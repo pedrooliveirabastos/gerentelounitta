@@ -37,7 +37,7 @@ const MESES_PT = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set",
 function PedidosListPage() {
   const { data: pedidos = [], isLoading } = usePedidos();
   const [q, setQ] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("ativos");
+  const [statusFilter, setStatusFilter] = useState<string>("todos");
   const [pagamentoFilter, setPagamentoFilter] = useState<string>("todos");
   const [periodoFilter, setPeriodoFilter] = useState<string>("todos");
   const [mesFilter, setMesFilter] = useState<string>("todos"); // formato YYYY-MM
@@ -113,7 +113,7 @@ function PedidosListPage() {
   }, [list]);
 
   const hasActiveFilters =
-    statusFilter !== "ativos" || pagamentoFilter !== "todos" || periodoFilter !== "todos" || mesFilter !== "todos";
+    statusFilter !== "todos" || pagamentoFilter !== "todos" || periodoFilter !== "todos" || mesFilter !== "todos";
 
   return (
     <div className="space-y-8">
@@ -202,7 +202,7 @@ function PedidosListPage() {
           {hasActiveFilters ? (
             <button
               onClick={() => {
-                setStatusFilter("ativos");
+                setStatusFilter("todos");
                 setPagamentoFilter("todos");
                 setPeriodoFilter("todos");
                 setMesFilter("todos");
