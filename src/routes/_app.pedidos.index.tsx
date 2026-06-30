@@ -202,7 +202,7 @@ function PedidosListPage() {
           {hasActiveFilters ? (
             <button
               onClick={() => {
-                setStatusFilter("ativos");
+                setStatusFilter("todos");
                 setPagamentoFilter("todos");
                 setPeriodoFilter("todos");
                 setMesFilter("todos");
