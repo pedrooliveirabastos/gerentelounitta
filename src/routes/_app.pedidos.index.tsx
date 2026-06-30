@@ -280,6 +280,15 @@ function PedidosListPage() {
   );
 }
 
+function KpiCard({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="surface-card px-4 py-3">
+      <p className="label-mono">{label}</p>
+      <p className="font-display text-2xl mt-1 truncate">{value}</p>
+    </div>
+  );
+}
+
 function Badge({ children, tone }: { children: React.ReactNode; tone: "ink" | "accent" | "muted" | "warn" }) {
   const cls = {
     ink: "bg-primary/10 text-foreground border-primary/20",
