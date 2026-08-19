@@ -50,9 +50,10 @@ function isAdicional(recheio: string) {
   return ADICIONAL_REGEX.test(recheio);
 }
 
-function normalizaTamanhoBolo(tamanho: string | null | undefined, tipo: string | null | undefined): "P" | "M" | "G" | null {
+function normalizaTamanhoBolo(tamanho: string | null | undefined, tipo: string | null | undefined): "BENTO" | "P" | "M" | "G" | null {
   if (!tamanho) return null;
-  const t = tamanho.trim().toUpperCase();
+  const t = tamanho.trim().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (t.includes("BENTO")) return "BENTO";
   if (t.endsWith("P")) return "P";
   if (t.endsWith("M")) return "M";
   if (t.endsWith("G")) return "G";
@@ -61,8 +62,9 @@ function normalizaTamanhoBolo(tamanho: string | null | undefined, tipo: string |
   return null;
 }
 
-function receitasPorTamanho(tamanho: "P" | "M" | "G", tipo: string | null | undefined): number {
+function receitasPorTamanho(tamanho: "BENTO" | "P" | "M" | "G", tipo: string | null | undefined): number {
   if (tipo === "combo") return 1;
+  if (tamanho === "BENTO") return 0.5;
   if (tamanho === "P") return 1;
   if (tamanho === "M") return 2;
   return 4;
@@ -77,19 +79,19 @@ function addDays(iso: string, days: number): string {
   return `${y}-${m}-${day}`;
 }
 
-function descreveRecheio(recheios: string[] | null | undefined, tamanho: "P" | "M" | "G", tipo: string): string {
+function descreveRecheio(recheios: string[] | null | undefined, tamanho: "BENTO" | "P" | "M" | "G", tipo: string): string {
   const lista = recheios ?? [];
   const base = lista.filter((r) => !isAdicional(r));
   const adicionais = lista.filter((r) => isAdicional(r));
   const totalReceitas = receitasPorTamanho(tamanho, tipo);
+  const fmtRec = (n: number) => (Number.isInteger(n) ? String(n) : n.toString().replace(".", ","));
   let txt = "";
   if (base.length === 0) {
-    txt = `${totalReceitas} receita${totalReceitas > 1 ? "s" : ""}`;
+    txt = `${fmtRec(totalReceitas)} receita${totalReceitas > 1 ? "s" : ""}`;
   } else if (base.length === 1) {
-    txt = `${totalReceitas} receita${totalReceitas > 1 ? "s" : ""} de ${base[0]}`;
+    txt = `${fmtRec(totalReceitas)} receita${totalReceitas > 1 ? "s" : ""} de ${base[0]}`;
   } else {
     const por = totalReceitas / base.length;
-    const fmtRec = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace(".", ","));
     txt = base.map((s) => `${fmtRec(por)} receita${por > 1 ? "s" : ""} de ${s}`).join(" + ");
   }
   if (adicionais.length > 0) {
@@ -97,6 +99,7 @@ function descreveRecheio(recheios: string[] | null | undefined, tamanho: "P" | "
   }
   return txt;
 }
+
 
 type ItemDoceParsed = { sabor: string; quantidade: number };
 
@@ -117,7 +120,7 @@ function parseSaborDoces(saborDoces: string | null | undefined, quantidade: numb
   return out.filter((i) => i.sabor);
 }
 
-function docesDoCombo(tamanho: "P" | "M" | "G" | null): ItemDoceParsed[] {
+function docesDoCombo(tamanho: "BENTO" | "P" | "M" | "G" | null): ItemDoceParsed[] {
   if (tamanho === "P") return [{ sabor: "Brigadeiro chocolate ao leite", quantidade: 30 }];
   if (tamanho === "M")
     return [
