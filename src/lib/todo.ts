@@ -120,7 +120,7 @@ function parseSaborDoces(saborDoces: string | null | undefined, quantidade: numb
   return out.filter((i) => i.sabor);
 }
 
-function docesDoCombo(tamanho: "P" | "M" | "G" | null): ItemDoceParsed[] {
+function docesDoCombo(tamanho: "BENTO" | "P" | "M" | "G" | null): ItemDoceParsed[] {
   if (tamanho === "P") return [{ sabor: "Brigadeiro chocolate ao leite", quantidade: 30 }];
   if (tamanho === "M")
     return [
