@@ -195,6 +195,8 @@ function PedidoModalBody({ pedidoId, onClose }: { pedidoId: string; onClose: () 
         <Field label="Ocasião" value={pedido.ocasiao ?? "—"} />
         <Field label="Mensagem do topo" value={pedido.mensagem_topo ?? "—"} />
         <Field label="Complexidade" value={pedido.complexidade ?? "—"} />
+        <Field label="Adicional de vela" value={pedido.vela ? "Sim" : "Não"} />
+        {pedido.vela && <Field label="Qual vela" value={pedido.vela_descricao ?? "—"} />}
         {pedido.descricao && (
           <div className="sm:col-span-2">
             <p className="label-mono">Descrição</p>
