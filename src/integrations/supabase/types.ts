@@ -123,6 +123,8 @@ export type Database = {
           valor_recebido: number
           valor_sinal: number
           valor_total: number
+          vela: boolean
+          vela_descricao: string | null
         }
         Insert: {
           cliente_id?: string | null
@@ -158,6 +160,8 @@ export type Database = {
           valor_recebido?: number
           valor_sinal?: number
           valor_total?: number
+          vela?: boolean
+          vela_descricao?: string | null
         }
         Update: {
           cliente_id?: string | null
@@ -193,6 +197,8 @@ export type Database = {
           valor_recebido?: number
           valor_sinal?: number
           valor_total?: number
+          vela?: boolean
+          vela_descricao?: string | null
         }
         Relationships: [
           {
