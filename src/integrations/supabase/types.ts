@@ -103,6 +103,7 @@ export type Database = {
           mensagem_topo: string | null
           nome_cliente: string
           nome_produto: string
+          observacoes_adicionais: string | null
           observacoes_internas: string | null
           ocasiao: string | null
           quantidade: number | null
@@ -140,6 +141,7 @@ export type Database = {
           mensagem_topo?: string | null
           nome_cliente: string
           nome_produto: string
+          observacoes_adicionais?: string | null
           observacoes_internas?: string | null
           ocasiao?: string | null
           quantidade?: number | null
@@ -177,6 +179,7 @@ export type Database = {
           mensagem_topo?: string | null
           nome_cliente?: string
           nome_produto?: string
+          observacoes_adicionais?: string | null
           observacoes_internas?: string | null
           ocasiao?: string | null
           quantidade?: number | null
