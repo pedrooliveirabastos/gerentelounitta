@@ -285,6 +285,8 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
         sabor_doces: (tipo === "doce" || tipo === "bolo_doces") ? serializeItensDoces(itensDoces) || null : null,
 
         recheios: (tipo === "bolo" || tipo === "combo" || tipo === "bolo_doces") ? (recheios.length ? recheios : null) : null,
+        vela,
+        vela_descricao: vela ? (velaDescricao.trim() || null) : null,
         descricao: null,
         tema: null,
         ocasiao: null,
