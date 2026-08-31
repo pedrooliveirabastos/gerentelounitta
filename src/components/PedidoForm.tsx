@@ -42,7 +42,7 @@ const MASSAS = ["Baunilha", "Chocolate"];
 const SABORES_DOCES = [
   "Brigadeiro tradicional", "Brigadeiro branco", "Brigadeiro de cacau", "Casadinho", "Beijinho",
   "Oreo", "Paçoca", "Coco queimado", "Pistache", "Ninho com Nutella",
-  "Nozes", "Churros",
+  "Nozes", "Churros", "Bicho de pé", "Cajuzinho",
 ];
 const RECHEIOS = [
   "Chocolate ao leite", "Chocolate branco", "Geleia de frutas vermelhas",
