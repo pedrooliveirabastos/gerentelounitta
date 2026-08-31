@@ -149,6 +149,8 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
   const [vela, setVela] = useState<boolean>(initial?.vela ?? false);
   const [velaDescricao, setVelaDescricao] = useState(initial?.vela_descricao ?? "");
 
+  // Observações adicionais
+  const [observacoesAdicionais, setObservacoesAdicionais] = useState(initial?.observacoes_adicionais ?? "");
 
   // Datas
   const [dataEntrega, setDataEntrega] = useState(initial?.data_entrega ?? new Date().toISOString().slice(0, 10));
@@ -287,6 +289,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
         recheios: (tipo === "bolo" || tipo === "combo" || tipo === "bolo_doces") ? (recheios.length ? recheios : null) : null,
         vela,
         vela_descricao: vela ? (velaDescricao.trim() || null) : null,
+        observacoes_adicionais: observacoesAdicionais.trim() || null,
         descricao: null,
         tema: null,
         ocasiao: null,
@@ -656,6 +659,17 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
         </div>
       </Section>
 
+      {/* Observações adicionais */}
+      <Section title="Observações adicionais">
+        <Field label="Informações extras">
+          <Textarea
+            value={observacoesAdicionais}
+            onChange={(e) => setObservacoesAdicionais(e.target.value)}
+            placeholder="Digite aqui qualquer informação extra sobre o pedido…"
+            className="bg-card font-serif text-base min-h-[100px]"
+          />
+        </Field>
+      </Section>
 
       {/* Data e entrega */}
       <Section title="Data e entrega">

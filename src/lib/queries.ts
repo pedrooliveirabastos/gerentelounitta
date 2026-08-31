@@ -45,6 +45,7 @@ export interface Pedido {
   recheios: string[] | null;
   vela: boolean;
   vela_descricao: string | null;
+  observacoes_adicionais: string | null;
   created_at: string;
   updated_at: string;
 

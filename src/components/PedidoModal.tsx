@@ -203,6 +203,14 @@ function PedidoModalBody({ pedidoId, onClose }: { pedidoId: string; onClose: () 
             <p className="mt-1 font-serif text-base whitespace-pre-wrap">{pedido.descricao}</p>
           </div>
         )}
+        {pedido.observacoes_adicionais && (
+          <div className="sm:col-span-2">
+            <p className="label-mono">Observações adicionais</p>
+            <p className="mt-1 font-serif text-base whitespace-pre-wrap">
+              {pedido.observacoes_adicionais}
+            </p>
+          </div>
+        )}
         {pedido.observacoes_internas && (
           <div className="sm:col-span-2">
             <p className="label-mono">Notas internas</p>
