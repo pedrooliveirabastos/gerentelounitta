@@ -145,6 +145,9 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
       : [{ sabor: "", quantidade: "" }]
   );
 
+  // Adicional de vela
+  const [vela, setVela] = useState<boolean>(initial?.vela ?? false);
+  const [velaDescricao, setVelaDescricao] = useState(initial?.vela_descricao ?? "");
 
 
   // Datas
