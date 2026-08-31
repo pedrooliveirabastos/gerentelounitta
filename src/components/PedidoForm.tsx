@@ -631,6 +631,31 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
         </div>
       </Section>
 
+      {/* Adicionais */}
+      <Section title="Adicionais">
+        <div className="grid sm:grid-cols-2 gap-3">
+          <Field label="Adicional de vela">
+            <Select value={vela ? "sim" : "nao"} onValueChange={(v) => setVela(v === "sim")}>
+              <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="nao">Não</SelectItem>
+                <SelectItem value="sim">Sim</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+          {vela && (
+            <Field label="Qual vela">
+              <Input
+                value={velaDescricao}
+                onChange={(e) => setVelaDescricao(e.target.value)}
+                placeholder="Descreva a vela"
+                className="bg-card font-serif text-base h-11"
+              />
+            </Field>
+          )}
+        </div>
+      </Section>
+
 
       {/* Data e entrega */}
       <Section title="Data e entrega">
