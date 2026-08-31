@@ -43,6 +43,8 @@ export interface Pedido {
   massa: string | null;
   sabor_doces: string | null;
   recheios: string[] | null;
+  vela: boolean;
+  vela_descricao: string | null;
   created_at: string;
   updated_at: string;
 
