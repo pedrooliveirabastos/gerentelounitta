@@ -48,6 +48,7 @@ const RECHEIOS = [
   "Chocolate ao leite", "Chocolate branco", "Geleia de frutas vermelhas",
   "Geleia de morango", "Coco", "Doce de leite", "Brigadeiro de cacau", "Oreo", "Pistache",
   "Nozes", "Ninho", "Nutella", "Quatro leites", "Coco queimado",
+  "Caramelo salgado", "Kinder Bueno", "Suflair",
 ];
 
 type ItemDoce = { sabor: string; quantidade: string };
