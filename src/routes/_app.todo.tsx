@@ -142,14 +142,38 @@ function useToggleStatus() {
       );
       if (error) throw error;
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["pedido_tarefas_status"] });
+    onMutate: async ({ tarefa_id, feito }) => {
+      const queryKey = ["pedido_tarefas_status", user?.id] as const;
+      await qc.cancelQueries({ queryKey });
+      const anterior = qc.getQueryData<StatusRow[]>(queryKey) ?? [];
+      const existente = anterior.find((item) => item.tarefa_id === tarefa_id);
+      const otimista: StatusRow = {
+        id: existente?.id ?? `optimistic:${tarefa_id}`,
+        tarefa_id,
+        feito,
+        feito_em: feito ? new Date().toISOString() : null,
+      };
+      qc.setQueryData<StatusRow[]>(queryKey, existente
+        ? anterior.map((item) => item.tarefa_id === tarefa_id ? otimista : item)
+        : [...anterior, otimista]);
+      return { queryKey, anterior };
+    },
+    onError: (error, _variables, context) => {
+      if (context) qc.setQueryData(context.queryKey, context.anterior);
+      toast.error("Não foi possível atualizar a tarefa", { description: error.message });
+    },
+    onSettled: async (_data, _error, _variables, context) => {
+      await qc.invalidateQueries({
+        queryKey: context?.queryKey ?? ["pedido_tarefas_status", user?.id],
+        refetchType: "all",
+      });
     },
   });
 }
 
 function useToggleManual() {
   const qc = useQueryClient();
+  const { user } = useAuth();
   return useMutation({
     mutationFn: async ({ id, feito }: { id: string; feito: boolean }) => {
       const { error } = await supabase
@@ -158,7 +182,27 @@ function useToggleManual() {
         .eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["tarefas_manuais"] }),
+    onMutate: async ({ id, feito }) => {
+      const queryKey = ["tarefas_manuais", user?.id] as const;
+      await qc.cancelQueries({ queryKey });
+      const anterior = qc.getQueryData<ManualRow[]>(queryKey) ?? [];
+      qc.setQueryData<ManualRow[]>(queryKey, anterior.map((item) =>
+        item.id === id
+          ? { ...item, feito, feito_em: feito ? new Date().toISOString() : null }
+          : item,
+      ));
+      return { queryKey, anterior };
+    },
+    onError: (error, _variables, context) => {
+      if (context) qc.setQueryData(context.queryKey, context.anterior);
+      toast.error("Não foi possível atualizar a tarefa", { description: error.message });
+    },
+    onSettled: async (_data, _error, _variables, context) => {
+      await qc.invalidateQueries({
+        queryKey: context?.queryKey ?? ["tarefas_manuais", user?.id],
+        refetchType: "all",
+      });
+    },
   });
 }
 
