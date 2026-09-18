@@ -430,17 +430,6 @@ function TodoPage() {
               ))}
             </SelectContent>
           </Select>
-          {filtro !== "todas" && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              onClick={() => setFiltro("todas")}
-              title="Limpar filtro"
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          )}
           <AddManualDialog today={today} />
         </div>
       </div>
