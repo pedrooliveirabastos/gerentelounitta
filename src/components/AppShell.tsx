@@ -21,18 +21,27 @@ function useTodoBadge() {
   const { user } = useAuth();
   const { data: pedidos = [] } = usePedidos();
   const { data: status = [] } = useQuery({
-    queryKey: ["pedido_tarefas_status", user?.id],
+    queryKey: ["pedido_tarefas_status", "badge", user?.id],
     enabled: !!user,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("pedido_tarefas_status")
-        .select("tarefa_id, feito");
-      if (error) throw error;
-      return data ?? [];
+      const pageSize = 1000;
+      const todas: { tarefa_id: string; feito: boolean }[] = [];
+      for (let from = 0; ; from += pageSize) {
+        const { data, error } = await supabase
+          .from("pedido_tarefas_status")
+          .select("tarefa_id, feito")
+          .order("created_at", { ascending: true })
+          .range(from, from + pageSize - 1);
+        if (error) throw error;
+        const lote = data ?? [];
+        todas.push(...lote);
+        if (lote.length < pageSize) break;
+      }
+      return todas;
     },
   });
   const { data: manuais = [] } = useQuery({
-    queryKey: ["tarefas_manuais", user?.id],
+    queryKey: ["tarefas_manuais", "badge", user?.id],
     enabled: !!user,
     queryFn: async () => {
       const { data, error } = await supabase

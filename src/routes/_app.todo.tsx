@@ -87,7 +87,7 @@ type ManualRow = {
 function useTarefasStatus() {
   const { user } = useAuth();
   return useQuery({
-    queryKey: ["pedido_tarefas_status", user?.id],
+    queryKey: ["pedido_tarefas_status", "completo", user?.id],
     enabled: !!user,
     queryFn: async (): Promise<StatusRow[]> => {
       // O backend limita cada resposta a 1000 linhas: buscamos em páginas.
@@ -112,7 +112,7 @@ function useTarefasStatus() {
 function useTarefasManuais() {
   const { user } = useAuth();
   return useQuery({
-    queryKey: ["tarefas_manuais", user?.id],
+    queryKey: ["tarefas_manuais", "completo", user?.id],
     enabled: !!user,
     queryFn: async (): Promise<ManualRow[]> => {
       const { data, error } = await supabase
@@ -153,7 +153,7 @@ function useToggleStatus() {
       if (error) throw error;
     },
     onMutate: async ({ tarefa_id, feito }) => {
-      const queryKey = ["pedido_tarefas_status", user?.id] as const;
+      const queryKey = ["pedido_tarefas_status", "completo", user?.id] as const;
       await qc.cancelQueries({ queryKey });
       const anterior = qc.getQueryData<StatusRow[]>(queryKey) ?? [];
       const existente = anterior.find((item) => item.tarefa_id === tarefa_id);
@@ -173,10 +173,7 @@ function useToggleStatus() {
       toast.error("Não foi possível atualizar a tarefa", { description: error.message });
     },
     onSettled: async (_data, _error, _variables, context) => {
-      await qc.invalidateQueries({
-        queryKey: context?.queryKey ?? ["pedido_tarefas_status", user?.id],
-        refetchType: "all",
-      });
+      await qc.invalidateQueries({ queryKey: ["pedido_tarefas_status"], refetchType: "all" });
     },
   });
 }
@@ -193,7 +190,7 @@ function useToggleManual() {
       if (error) throw error;
     },
     onMutate: async ({ id, feito }) => {
-      const queryKey = ["tarefas_manuais", user?.id] as const;
+      const queryKey = ["tarefas_manuais", "completo", user?.id] as const;
       await qc.cancelQueries({ queryKey });
       const anterior = qc.getQueryData<ManualRow[]>(queryKey) ?? [];
       qc.setQueryData<ManualRow[]>(queryKey, anterior.map((item) =>
@@ -208,10 +205,7 @@ function useToggleManual() {
       toast.error("Não foi possível atualizar a tarefa", { description: error.message });
     },
     onSettled: async (_data, _error, _variables, context) => {
-      await qc.invalidateQueries({
-        queryKey: context?.queryKey ?? ["tarefas_manuais", user?.id],
-        refetchType: "all",
-      });
+      await qc.invalidateQueries({ queryKey: ["tarefas_manuais"], refetchType: "all" });
     },
   });
 }
