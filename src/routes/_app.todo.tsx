@@ -293,8 +293,8 @@ function TodoPage() {
   }
 
   // Filtro
-  type Filtro = "todas" | "pendentes" | "hoje" | "semana" | `etapa:${Etapa}`;
-  const [filtro, setFiltro] = useState<Filtro>("todas");
+  type Filtro = "pendentes" | "hoje" | "semana" | `etapa:${Etapa}`;
+  const [filtro, setFiltro] = useState<Filtro>("pendentes");
 
   const today = todayISO();
   const visiveis = useMemo(() => {
@@ -303,7 +303,6 @@ function TodoPage() {
       // janela base: atrasados + próximos 7 dias
       const naJanela = diff <= 6;
       if (!naJanela) return false;
-      if (filtro === "todas") return true;
       if (filtro === "pendentes") {
         return diff < 0 ? !isFeita(t) : diff === 0;
       }
@@ -421,7 +420,6 @@ function TodoPage() {
               <SelectValue placeholder="Filtrar tarefas…" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="todas">Todas as tarefas</SelectItem>
               <SelectItem value="pendentes">Hoje + atrasados pendentes</SelectItem>
               <SelectItem value="hoje">Apenas hoje</SelectItem>
               <SelectItem value="semana">Próximos 7 dias</SelectItem>
