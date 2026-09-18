@@ -90,11 +90,21 @@ function useTarefasStatus() {
     queryKey: ["pedido_tarefas_status", user?.id],
     enabled: !!user,
     queryFn: async (): Promise<StatusRow[]> => {
-      const { data, error } = await supabase
-        .from("pedido_tarefas_status")
-        .select("id, tarefa_id, feito, feito_em");
-      if (error) throw error;
-      return (data ?? []) as StatusRow[];
+      // O backend limita cada resposta a 1000 linhas: buscamos em páginas.
+      const pageSize = 1000;
+      const todas: StatusRow[] = [];
+      for (let from = 0; ; from += pageSize) {
+        const { data, error } = await supabase
+          .from("pedido_tarefas_status")
+          .select("id, tarefa_id, feito, feito_em")
+          .order("created_at", { ascending: true })
+          .range(from, from + pageSize - 1);
+        if (error) throw error;
+        const lote = (data ?? []) as StatusRow[];
+        todas.push(...lote);
+        if (lote.length < pageSize) break;
+      }
+      return todas;
     },
   });
 }
