@@ -1,0 +1,1 @@
+DELETE FROM public.pedido_tarefas_status WHERE created_at < now() - interval '120 days';
