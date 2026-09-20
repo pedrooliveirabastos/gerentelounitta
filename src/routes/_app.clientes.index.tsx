@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useClientes, usePedidos } from "@/lib/queries";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
@@ -55,6 +55,16 @@ function ClientesListPage() {
     return filtered;
   }, [clientes, q, ordenacao, stats]);
 
+  const PAGE_SIZE = 10;
+  const [page, setPage] = useState(1);
+  useEffect(() => {
+    setPage(1);
+  }, [q, ordenacao]);
+  const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  const pageSafe = Math.min(page, totalPages);
+  const pageItems = list.slice((pageSafe - 1) * PAGE_SIZE, pageSafe * PAGE_SIZE);
+
+
   return (
     <div className="space-y-8">
       <header>
@@ -101,8 +111,9 @@ function ClientesListPage() {
           </p>
         </div>
       ) : (
+        <>
         <ul className="surface-card divide-y divide-border">
-          {list.map((c) => {
+          {pageItems.map((c) => {
             const s = stats.get(c.id) ?? { count: 0, total: 0 };
             return (
               <li key={c.id}>
@@ -128,7 +139,51 @@ function ClientesListPage() {
             );
           })}
         </ul>
+        <Pager
+          page={pageSafe}
+          totalPages={totalPages}
+          total={list.length}
+          onChange={setPage}
+        />
+        </>
       )}
+    </div>
+  );
+}
+
+function Pager({
+  page,
+  totalPages,
+  total,
+  onChange,
+}: {
+  page: number;
+  totalPages: number;
+  total: number;
+  onChange: (p: number) => void;
+}) {
+  if (totalPages <= 1) return null;
+  return (
+    <div className="flex items-center justify-between gap-3 pt-1">
+      <p className="font-mono text-[0.65rem] uppercase tracking-[0.14em] text-muted-foreground">
+        Página {page} de {totalPages} · {total} no total
+      </p>
+      <div className="flex gap-2">
+        <button
+          onClick={() => onChange(Math.max(1, page - 1))}
+          disabled={page <= 1}
+          className="rounded-md border border-border px-3 py-1.5 font-mono text-[0.65rem] uppercase tracking-[0.14em] disabled:opacity-40 hover:bg-secondary/40 transition-colors"
+        >
+          Anterior
+        </button>
+        <button
+          onClick={() => onChange(Math.min(totalPages, page + 1))}
+          disabled={page >= totalPages}
+          className="rounded-md border border-border px-3 py-1.5 font-mono text-[0.65rem] uppercase tracking-[0.14em] disabled:opacity-40 hover:bg-secondary/40 transition-colors"
+        >
+          Próxima
+        </button>
+      </div>
     </div>
   );
 }
