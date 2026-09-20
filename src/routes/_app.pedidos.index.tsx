@@ -236,8 +236,9 @@ function PedidosListPage() {
           </p>
         </div>
       ) : (
+        <>
         <ul className="surface-card divide-y divide-border">
-          {list.map((p) => {
+          {pageItems.map((p) => {
             const restante = Math.max(0, Number(p.valor_total) - Number(p.valor_recebido));
             return (
               <li key={p.id}>
