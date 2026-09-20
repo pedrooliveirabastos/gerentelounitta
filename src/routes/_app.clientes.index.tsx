@@ -139,7 +139,51 @@ function ClientesListPage() {
             );
           })}
         </ul>
+        <Pager
+          page={pageSafe}
+          totalPages={totalPages}
+          total={list.length}
+          onChange={setPage}
+        />
+        </>
       )}
+    </div>
+  );
+}
+
+function Pager({
+  page,
+  totalPages,
+  total,
+  onChange,
+}: {
+  page: number;
+  totalPages: number;
+  total: number;
+  onChange: (p: number) => void;
+}) {
+  if (totalPages <= 1) return null;
+  return (
+    <div className="flex items-center justify-between gap-3 pt-1">
+      <p className="font-mono text-[0.65rem] uppercase tracking-[0.14em] text-muted-foreground">
+        Página {page} de {totalPages} · {total} no total
+      </p>
+      <div className="flex gap-2">
+        <button
+          onClick={() => onChange(Math.max(1, page - 1))}
+          disabled={page <= 1}
+          className="rounded-md border border-border px-3 py-1.5 font-mono text-[0.65rem] uppercase tracking-[0.14em] disabled:opacity-40 hover:bg-secondary/40 transition-colors"
+        >
+          Anterior
+        </button>
+        <button
+          onClick={() => onChange(Math.min(totalPages, page + 1))}
+          disabled={page >= totalPages}
+          className="rounded-md border border-border px-3 py-1.5 font-mono text-[0.65rem] uppercase tracking-[0.14em] disabled:opacity-40 hover:bg-secondary/40 transition-colors"
+        >
+          Próxima
+        </button>
+      </div>
     </div>
   );
 }
