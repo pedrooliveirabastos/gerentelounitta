@@ -111,8 +111,9 @@ function ClientesListPage() {
           </p>
         </div>
       ) : (
+        <>
         <ul className="surface-card divide-y divide-border">
-          {list.map((c) => {
+          {pageItems.map((c) => {
             const s = stats.get(c.id) ?? { count: 0, total: 0 };
             return (
               <li key={c.id}>
