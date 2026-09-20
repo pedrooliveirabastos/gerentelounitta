@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { usePedidos } from "@/lib/queries";
 import { brl, formatDate } from "@/lib/format";
 import { Plus, Search, X } from "lucide-react";
@@ -111,6 +111,15 @@ function PedidosListPage() {
     }
     return { count: list.length, total, recebido, falta: Math.max(0, total - recebido) };
   }, [list]);
+
+  const PAGE_SIZE = 10;
+  const [page, setPage] = useState(1);
+  useEffect(() => {
+    setPage(1);
+  }, [q, statusFilter, pagamentoFilter, periodoFilter, mesFilter]);
+  const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  const pageSafe = Math.min(page, totalPages);
+  const pageItems = list.slice((pageSafe - 1) * PAGE_SIZE, pageSafe * PAGE_SIZE);
 
   const hasActiveFilters =
     statusFilter !== "todos" || pagamentoFilter !== "todos" || periodoFilter !== "todos" || mesFilter !== "todos";
