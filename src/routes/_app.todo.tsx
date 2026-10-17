@@ -41,7 +41,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Plus, ChevronDown, Trash2, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
-import { useRouter } from "@tanstack/react-router";
+import { useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 
 
 export const Route = createFileRoute("/_app/todo")({
@@ -49,7 +49,7 @@ export const Route = createFileRoute("/_app/todo")({
   errorComponent: TodoError,
 });
 
-function TodoError({ error, reset }: { error: Error; reset: () => void }) {
+function TodoError({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
   useEffect(() => {
     // Auto-retry uma vez — costuma ser corrida de auth/sessão
