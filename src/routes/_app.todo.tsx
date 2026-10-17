@@ -63,7 +63,7 @@ function TodoError({ error, reset }: ErrorComponentProps) {
   return (
     <div className="py-10 text-center space-y-2">
       <p className="label-mono text-muted-foreground">recarregando…</p>
-      <p className="font-serif italic text-muted-foreground text-sm">{error.message}</p>
+      <p className="font-serif italic text-muted-foreground text-sm">{message}</p>
     </div>
   );
 }
