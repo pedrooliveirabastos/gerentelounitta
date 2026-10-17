@@ -51,6 +51,7 @@ export const Route = createFileRoute("/_app/todo")({
 
 function TodoError({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
+  const message = error instanceof Error ? error.message : String(error);
   useEffect(() => {
     // Auto-retry uma vez — costuma ser corrida de auth/sessão
     const t = setTimeout(() => {
