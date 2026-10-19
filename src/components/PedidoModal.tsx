@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { usePedido, useDeletePedido, useUpsertPedido } from "@/lib/queries";
+import { usePedido, useDeletePedido, useUpsertPedido, useRegistrarPagamento } from "@/lib/queries";
 import { brl, formatDateLong } from "@/lib/format";
 import { PedidoForm } from "@/components/PedidoForm";
 import { Button } from "@/components/ui/button";
@@ -61,6 +61,7 @@ function PedidoModalBody({ pedidoId, onClose }: { pedidoId: string; onClose: () 
   const { data: pedido, isLoading } = usePedido(pedidoId);
   const deleteMut = useDeletePedido();
   const pagarMut = useUpsertPedido();
+  const pagamentoMut = useRegistrarPagamento();
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmPagar, setConfirmPagar] = useState(false);
@@ -104,6 +105,10 @@ function PedidoModalBody({ pedidoId, onClose }: { pedidoId: string; onClose: () 
           ? { status_pagamento: "pago" }
           : { valor_recebido: total }),
       });
+      // Regime de caixa: o restante entra como pagamento com a data de hoje.
+      if (restante > 0) {
+        await pagamentoMut.mutateAsync({ pedidoId: pedido.id, valor: restante });
+      }
       toast.success("Pedido marcado como pago");
       setConfirmPagar(false);
     } catch (e) {

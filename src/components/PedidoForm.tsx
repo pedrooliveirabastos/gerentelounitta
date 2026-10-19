@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { useClientes, useUpsertCliente, useUpsertPedido, type Pedido } from "@/lib/queries";
+import { useClientes, useUpsertCliente, useUpsertPedido, useRegistrarPagamento, type Pedido } from "@/lib/queries";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
