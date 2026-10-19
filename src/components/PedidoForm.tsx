@@ -122,6 +122,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
   const { data: clientes = [] } = useClientes();
   const upsertCliente = useUpsertCliente();
   const upsertPedido = useUpsertPedido();
+  const registrarPagamento = useRegistrarPagamento();
 
   // Cliente
   const [clienteId, setClienteId] = useState<string | null>(initial?.cliente_id ?? null);
