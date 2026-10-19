@@ -310,6 +310,13 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
 
       });
 
+      // Registra a entrada de dinheiro (regime de caixa): a diferença
+      // entre o recebido novo e o anterior conta no faturamento de hoje.
+      const deltaRecebido = num(valorRecebido) - Number(initial?.valor_recebido ?? 0);
+      if (deltaRecebido > 0 && pedido?.id) {
+        await registrarPagamento.mutateAsync({ pedidoId: pedido.id, valor: deltaRecebido });
+      }
+
       toast.success(isEdit ? "Pedido atualizado" : "Pedido criado");
       onSaved(pedido);
     } catch (err) {
