@@ -63,6 +63,15 @@ export interface Transacao {
   created_at: string;
 }
 
+export interface Pagamento {
+  id: string;
+  user_id: string;
+  pedido_id: string | null;
+  valor: number;
+  data: string;
+  created_at: string;
+}
+
 // ============ CLIENTES ============
 
 export function useClientes() {
