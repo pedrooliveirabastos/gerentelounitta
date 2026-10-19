@@ -296,3 +296,53 @@ export function useDeleteTransacao() {
     },
   });
 }
+
+// ============ PAGAMENTOS ============
+
+export function usePagamentos() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["pagamentos", user?.id],
+    enabled: !!user,
+    queryFn: async (): Promise<Pagamento[]> => {
+      const pageSize = 1000;
+      const all: Pagamento[] = [];
+      for (let from = 0; ; from += pageSize) {
+        const { data, error } = await supabase
+          .from("pagamentos")
+          .select("*")
+          .order("created_at")
+          .range(from, from + pageSize - 1);
+        if (error) throw error;
+        all.push(...((data ?? []) as Pagamento[]));
+        if (!data || data.length < pageSize) break;
+      }
+      return all;
+    },
+  });
+}
+
+/**
+ * Registra um pagamento (entrada de dinheiro) de um pedido com a data de hoje.
+ * Usado sempre que o valor recebido de um pedido aumenta.
+ */
+export function useRegistrarPagamento() {
+  const qc = useQueryClient();
+  const { user } = useAuth();
+  return useMutation({
+    mutationFn: async ({ pedidoId, valor }: { pedidoId: string; valor: number }) => {
+      if (!user) throw new Error("Não autenticado");
+      if (valor <= 0) return;
+      const { error } = await supabase.from("pagamentos").insert({
+        user_id: user.id,
+        pedido_id: pedidoId,
+        valor,
+        data: toISODate(new Date()),
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["pagamentos"] });
+    },
+  });
+}
