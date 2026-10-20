@@ -2,7 +2,14 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { PedidoForm } from "@/components/PedidoForm";
 
 export const Route = createFileRoute("/_app/pedidos/novo")({
-  head: () => ({ meta: [{ title: "Novo pedido · Lounitta" }] }),
+  head: () => ({ meta: [
+    { title: "Novo pedido · Lounitta" },
+    { name: "description", content: "Cadastre uma nova encomenda na Lounitta." },
+    { property: "og:title", content: "Novo pedido · Lounitta" },
+    { property: "og:description", content: "Cadastre uma nova encomenda na Lounitta." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: NovoPedidoPage,
 });
 

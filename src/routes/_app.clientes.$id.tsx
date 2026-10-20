@@ -15,7 +15,14 @@ import { toast } from "sonner";
 import { PedidoModalTrigger } from "@/components/PedidoModal";
 
 export const Route = createFileRoute("/_app/clientes/$id")({
-  head: () => ({ meta: [{ title: "Cliente · Lounitta" }] }),
+  head: () => ({ meta: [
+    { title: "Cliente · Lounitta" },
+    { name: "description", content: "Detalhes e encomendas do cliente na Lounitta." },
+    { property: "og:title", content: "Cliente · Lounitta" },
+    { property: "og:description", content: "Detalhes e encomendas do cliente na Lounitta." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: ClienteDetailPage,
 });
 

@@ -42,8 +42,6 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       { name: "twitter:title", content: "Lounitta · Confeitaria Artesanal" },
       { property: "og:description", content: "Sistema de gestão da confeitaria Lounitta — pedidos, calendário e finanças." },
       { name: "twitter:description", content: "Sistema de gestão da confeitaria Lounitta — pedidos, calendário e finanças." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/19487ee0-88b9-44d9-aa8a-563aca210826" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/19487ee0-88b9-44d9-aa8a-563aca210826" },
       { name: "twitter:card", content: "summary_large_image" },
       { property: "og:type", content: "website" },
     ],

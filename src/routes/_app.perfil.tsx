@@ -8,7 +8,14 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_app/perfil")({
-  head: () => ({ meta: [{ title: "Perfil · Lounitta" }] }),
+  head: () => ({ meta: [
+    { title: "Perfil · Lounitta" },
+    { name: "description", content: "Conta e acesso ao sistema da Lounitta." },
+    { property: "og:title", content: "Perfil · Lounitta" },
+    { property: "og:description", content: "Conta e acesso ao sistema da Lounitta." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: PerfilPage,
 });
 
