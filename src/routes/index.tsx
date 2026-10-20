@@ -3,6 +3,14 @@ import { useEffect } from "react";
 import { useAuth } from "@/lib/auth-context";
 
 export const Route = createFileRoute("/")({
+  head: () => ({ meta: [
+    { title: "Lounitta · Gestão da confeitaria" },
+    { name: "description", content: "Gestão de encomendas e recebimentos da confeitaria Lounitta." },
+    { property: "og:title", content: "Lounitta · Gestão da confeitaria" },
+    { property: "og:description", content: "Gestão de encomendas e recebimentos da confeitaria Lounitta." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Index,
 });
 

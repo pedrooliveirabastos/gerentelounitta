@@ -8,7 +8,14 @@ import { toast } from "sonner";
 import { PedidoModalTrigger } from "@/components/PedidoModal";
 
 export const Route = createFileRoute("/_app/calendario")({
-  head: () => ({ meta: [{ title: "Calendário · Lounitta" }] }),
+  head: () => ({ meta: [
+    { title: "Calendário · Lounitta" },
+    { name: "description", content: "Agenda de entregas e encomendas da Lounitta." },
+    { property: "og:title", content: "Calendário · Lounitta" },
+    { property: "og:description", content: "Agenda de entregas e encomendas da Lounitta." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: CalendarioPage,
 });
 

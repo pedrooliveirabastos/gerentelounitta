@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Plus, TrendingUp, TrendingDown, Wallet, Trash2 } from "lucide-react";
-import { usePedidos, useTransacoes, useUpsertTransacao, useDeleteTransacao } from "@/lib/queries";
+import { usePedidos, usePagamentos, useTransacoes, useUpsertTransacao, useDeleteTransacao } from "@/lib/queries";
+import { cashRevenue } from "@/lib/revenue";
 import { brl, toISODate } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +14,14 @@ import { CurrencyInput } from "@/components/CurrencyInput";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_app/financas")({
-  head: () => ({ meta: [{ title: "Finanças · Lounitta" }] }),
+  head: () => ({ meta: [
+    { title: "Finanças · Lounitta" },
+    { name: "description", content: "Faturamento por recebimento, despesas e saldos da Lounitta." },
+    { property: "og:title", content: "Finanças · Lounitta" },
+    { property: "og:description", content: "Faturamento por recebimento, despesas e saldos da Lounitta." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: FinancasPage,
 });
 
@@ -26,6 +34,7 @@ const percentualDoFaturamento = (valor: number, faturamento: number) => {
 
 function FinancasPage() {
   const { data: pedidos = [] } = usePedidos();
+  const { data: pagamentos = [], isLoading: pagamentosLoading, isError: pagamentosError } = usePagamentos();
   const { data: transacoes = [], isLoading } = useTransacoes();
   const [periodo, setPeriodo] = useState<"mes" | "ano" | "tudo">("mes");
   const [cursor] = useState(() => new Date());
@@ -48,21 +57,13 @@ function FinancasPage() {
     const ativos = pedidos.filter((p) => p.status !== "cancelado");
     const pedidosNoPeriodo = ativos.filter((p) => inRange(p.data_entrega));
 
-    const recebidoPedidos = ativos
-      .filter((p) => inRange(p.data_entrega))
-      .reduce((s, p) => s + Number(p.valor_recebido), 0);
-
     const custoProducao = pedidosNoPeriodo.reduce((s, p) => s + Number(p.valor_custo), 0);
 
     const despesasManuais = transacoes
       .filter((t) => t.tipo === "saida" && inRange(t.data))
       .reduce((s, t) => s + Number(t.valor), 0);
 
-    const entradasExtras = transacoes
-      .filter((t) => t.tipo === "entrada" && inRange(t.data))
-      .reduce((s, t) => s + Number(t.valor), 0);
-
-    const recebido = recebidoPedidos + entradasExtras;
+    const recebido = cashRevenue(pagamentos, transacoes, pedidos, inRange);
     const despesas = custoProducao + despesasManuais;
     const lucro = recebido - despesas;
 
@@ -77,8 +78,7 @@ function FinancasPage() {
       const ms2 = toISODate(d);
       const me2 = toISODate(new Date(year, i + 1, 0));
       const inM = (data: string) => data >= ms2 && data <= me2;
-      const r = ativos.filter((p) => inM(p.data_entrega)).reduce((s, p) => s + Number(p.valor_recebido), 0)
-        + transacoes.filter((t) => t.tipo === "entrada" && inM(t.data)).reduce((s, t) => s + Number(t.valor), 0);
+      const r = cashRevenue(pagamentos, transacoes, pedidos, inM);
       const d2 = ativos.filter((p) => inM(p.data_entrega)).reduce((s, p) => s + Number(p.valor_custo), 0)
         + transacoes.filter((t) => t.tipo === "saida" && inM(t.data)).reduce((s, t) => s + Number(t.valor), 0);
       return { mes: MESES[i], receita: r, despesa: d2 };
@@ -87,7 +87,7 @@ function FinancasPage() {
     const lista = transacoes.filter((t) => inRange(t.data));
 
     return { recebido, despesas, lucro, custoProducao, aReceber, monthlyChart, lista };
-  }, [pedidos, transacoes, periodo, cursor, mesSelecionado]);
+  }, [pedidos, pagamentos, transacoes, periodo, cursor, mesSelecionado]);
 
   return (
     <div className="space-y-10">
@@ -135,7 +135,7 @@ function FinancasPage() {
         <StatCard
           icon={<TrendingUp className="h-4 w-4" strokeWidth={1.5} />}
           label="Faturamento"
-          value={brl(recebido)}
+          value={pagamentosError ? "Indisponível" : pagamentosLoading ? "…" : brl(recebido)}
           tone="positive"
         />
         <StatCard
@@ -147,7 +147,7 @@ function FinancasPage() {
         <StatCard
           icon={<Wallet className="h-4 w-4" strokeWidth={1.5} />}
           label="Lucro"
-          value={brl(lucro)}
+          value={pagamentosError ? "Indisponível" : pagamentosLoading ? "…" : brl(lucro)}
           hint={percentualDoFaturamento(lucro, recebido)}
           tone={lucro >= 0 ? "positive" : "negative"}
         />
@@ -165,7 +165,7 @@ function FinancasPage() {
           <h2 className="font-display text-2xl">Por mês — {cursor.getFullYear()}</h2>
           <p className="label-mono">Faturamento vs Despesa</p>
         </div>
-        <MonthlyChart data={monthlyChart} />
+        {pagamentosError ? <p role="alert" className="text-destructive">Não foi possível carregar os pagamentos. Tente novamente.</p> : pagamentosLoading ? <p className="text-muted-foreground">carregando…</p> : <MonthlyChart data={monthlyChart} />}
       </section>
 
       {/* Transações manuais */}

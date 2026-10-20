@@ -1,18 +1,27 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
-import { usePedidos, useTransacoes } from "@/lib/queries";
-import { brl, endOfMonth, endOfWeek, formatDateLong, startOfMonth, startOfWeek, toISODate } from "@/lib/format";
+import { usePedidos, usePagamentos, useTransacoes } from "@/lib/queries";
+import { cashRevenue } from "@/lib/revenue";
+import { brl, endOfWeek, formatDateLong, startOfWeek, toISODate } from "@/lib/format";
 import { CalendarDays, Coins, Hourglass, Sparkles, Plus } from "lucide-react";
 import { PedidoModalTrigger } from "@/components/PedidoModal";
 
 export const Route = createFileRoute("/_app/dashboard")({
-  head: () => ({ meta: [{ title: "Resumo · Lounitta" }] }),
+  head: () => ({ meta: [
+    { title: "Resumo · Lounitta" },
+    { name: "description", content: "Resumo de pedidos, recebimentos e entregas da Lounitta." },
+    { property: "og:title", content: "Resumo · Lounitta" },
+    { property: "og:description", content: "Resumo de pedidos, recebimentos e entregas da Lounitta." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: DashboardPage,
 });
 
 function DashboardPage() {
   const { data: pedidos = [], isLoading } = usePedidos();
   const { data: transacoes = [], isLoading: isLoadingTransacoes } = useTransacoes();
+  const { data: pagamentos = [], isLoading: isLoadingPagamentos, isError: pagamentosError } = usePagamentos();
 
   const { weekOrders, next, totalReceber, faturamentoTotal } = useMemo(() => {
     const ws = toISODate(startOfWeek());
@@ -30,14 +39,10 @@ function DashboardPage() {
       (s, p) => s + Math.max(0, Number(p.valor_total) - Number(p.valor_recebido)),
       0,
     );
-    const faturamentoPedidos = ativos.reduce((s, p) => s + Number(p.valor_recebido), 0);
-    const entradasManuais = transacoes
-      .filter((t) => t.tipo === "entrada")
-      .reduce((s, t) => s + Number(t.valor), 0);
-    const faturamentoTotal = faturamentoPedidos + entradasManuais;
+    const faturamentoTotal = cashRevenue(pagamentos, transacoes, pedidos);
 
     return { weekOrders: wk, next, totalReceber, faturamentoTotal };
-  }, [pedidos, transacoes]);
+  }, [pedidos, pagamentos, transacoes]);
 
   return (
     <div className="space-y-10">
@@ -78,7 +83,7 @@ function DashboardPage() {
         <StatCard
           icon={<Coins className="h-4 w-4" strokeWidth={1.5} />}
           label="Faturamento total"
-          value={isLoading || isLoadingTransacoes ? "…" : brl(faturamentoTotal)}
+          value={pagamentosError ? "Indisponível" : isLoading || isLoadingTransacoes || isLoadingPagamentos ? "…" : brl(faturamentoTotal)}
         />
       </section>
 

@@ -12,7 +12,14 @@ import {
 } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_app/clientes/")({
-  head: () => ({ meta: [{ title: "Clientes · Lounitta" }] }),
+  head: () => ({ meta: [
+    { title: "Clientes · Lounitta" },
+    { name: "description", content: "Clientes e histórico de encomendas da Lounitta." },
+    { property: "og:title", content: "Clientes · Lounitta" },
+    { property: "og:description", content: "Clientes e histórico de encomendas da Lounitta." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: ClientesListPage,
 });
 

@@ -45,6 +45,14 @@ import { useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 
 
 export const Route = createFileRoute("/_app/todo")({
+  head: () => ({ meta: [
+    { title: "To Do · Lounitta" },
+    { name: "description", content: "Produção e tarefas diárias da Lounitta." },
+    { property: "og:title", content: "To Do · Lounitta" },
+    { property: "og:description", content: "Produção e tarefas diárias da Lounitta." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: TodoPage,
   errorComponent: TodoError,
 });

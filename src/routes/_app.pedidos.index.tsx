@@ -14,7 +14,14 @@ import { cn } from "@/lib/utils";
 import { PedidoModalTrigger } from "@/components/PedidoModal";
 
 export const Route = createFileRoute("/_app/pedidos/")({
-  head: () => ({ meta: [{ title: "Pedidos · Lounitta" }] }),
+  head: () => ({ meta: [
+    { title: "Pedidos · Lounitta" },
+    { name: "description", content: "Pedidos, entregas e pagamentos da Lounitta." },
+    { property: "og:title", content: "Pedidos · Lounitta" },
+    { property: "og:description", content: "Pedidos, entregas e pagamentos da Lounitta." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: PedidosListPage,
 });
 

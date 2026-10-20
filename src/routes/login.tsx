@@ -7,12 +7,14 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/login")({
-  head: () => ({
-    meta: [
-      { title: "Entrar · Lounitta" },
-      { name: "description", content: "Acesse o painel de gestão da confeitaria Lounitta." },
-    ],
-  }),
+  head: () => ({ meta: [
+    { title: "Entrar · Lounitta" },
+    { name: "description", content: "Acesse o painel de gestão da confeitaria Lounitta." },
+    { property: "og:title", content: "Entrar · Lounitta" },
+    { property: "og:description", content: "Acesse o painel de gestão da confeitaria Lounitta." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: LoginPage,
 });
 
