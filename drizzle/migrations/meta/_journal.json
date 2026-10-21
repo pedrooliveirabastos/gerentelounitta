@@ -8,6 +8,13 @@
       "when": 1792373163609,
       "tag": "0000_create_pagamentos",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1792549870837,
+      "tag": "0001_record_order_receipts_atomically",
+      "breakpoints": true
     }
   ]
 }
