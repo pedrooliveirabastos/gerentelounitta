@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { useClientes, useUpsertCliente, useUpsertPedido, useRegistrarPagamento, type Pedido } from "@/lib/queries";
+import { useClientes, useUpsertCliente, useUpsertPedido, type Pedido } from "@/lib/queries";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -122,7 +122,6 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
   const { data: clientes = [] } = useClientes();
   const upsertCliente = useUpsertCliente();
   const upsertPedido = useUpsertPedido();
-  const registrarPagamento = useRegistrarPagamento();
 
   // Cliente
   const [clienteId, setClienteId] = useState<string | null>(initial?.cliente_id ?? null);
@@ -310,13 +309,6 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
         observacoes_internas: null,
 
       });
-
-      // Registra a entrada de dinheiro (regime de caixa): a diferença
-      // entre o recebido novo e o anterior conta no faturamento de hoje.
-      const deltaRecebido = num(valorRecebido) - Number(initial?.valor_recebido ?? 0);
-      if (deltaRecebido > 0 && pedido?.id) {
-        await registrarPagamento.mutateAsync({ pedidoId: pedido.id, valor: deltaRecebido });
-      }
 
       toast.success(isEdit ? "Pedido atualizado" : "Pedido criado");
       onSaved(pedido);

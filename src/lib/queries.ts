@@ -1,7 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./auth-context";
-import { toISODate } from "./format";
 
 export interface Cliente {
   id: string;
@@ -215,6 +214,7 @@ export function useUpsertPedido() {
       qc.invalidateQueries({ queryKey: ["pedido"] });
       qc.invalidateQueries({ queryKey: ["pedidos-cliente"] });
       qc.invalidateQueries({ queryKey: ["transacoes"] });
+      qc.invalidateQueries({ queryKey: ["pagamentos"] });
     },
   });
 }
@@ -229,6 +229,7 @@ export function useDeletePedido() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["pedidos"] });
       qc.invalidateQueries({ queryKey: ["pedidos-cliente"] });
+      qc.invalidateQueries({ queryKey: ["pagamentos"] });
     },
   });
 }
@@ -323,27 +324,3 @@ export function usePagamentos() {
   });
 }
 
-/**
- * Registra um pagamento (entrada de dinheiro) de um pedido com a data de hoje.
- * Usado sempre que o valor recebido de um pedido aumenta.
- */
-export function useRegistrarPagamento() {
-  const qc = useQueryClient();
-  const { user } = useAuth();
-  return useMutation({
-    mutationFn: async ({ pedidoId, valor }: { pedidoId: string; valor: number }) => {
-      if (!user) throw new Error("Não autenticado");
-      if (valor <= 0) return;
-      const { error } = await supabase.from("pagamentos").insert({
-        user_id: user.id,
-        pedido_id: pedidoId,
-        valor,
-        data: toISODate(new Date()),
-      });
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["pagamentos"] });
-    },
-  });
-}
