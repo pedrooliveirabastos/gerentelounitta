@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, Package, Calendar, Users, Wallet, LogOut, User, CheckSquare } from "lucide-react";
+import { LayoutDashboard, Package, Calendar, Users, Wallet, LogOut, User, CheckSquare, Truck } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -12,6 +12,7 @@ const nav = [
   { to: "/dashboard", label: "Resumo", icon: LayoutDashboard },
   { to: "/pedidos", label: "Pedidos", icon: Package },
   { to: "/calendario", label: "Calendário", icon: Calendar },
+  { to: "/entregas", label: "Entregas", icon: Truck },
   { to: "/todo", label: "To Do", icon: CheckSquare },
   { to: "/clientes", label: "Clientes", icon: Users },
   { to: "/financas", label: "Finanças", icon: Wallet },
@@ -163,7 +164,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Mobile bottom nav */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-border bg-background/95 backdrop-blur">
-        <div className="grid grid-cols-6">
+        <div className="grid grid-cols-7">
           {nav.map(({ to, label, icon: Icon }) => {
             const active = location.pathname === to || location.pathname.startsWith(to + "/");
             const showBadge = to === "/todo" && todoBadge > 0;
