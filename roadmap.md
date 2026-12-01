@@ -5,4 +5,6 @@
 - [x] Conferir a lista de Entregas com sessão autenticada.
 - [x] Adicionar seleção de anos históricos e futuros em Finanças.
 - [x] Testar os limites dos períodos e conferir os filtros na tela.
+- [ ] Substituir a navegação inferior móvel por um menu lateral recolhível.
+- [ ] Conferir abertura, navegação e fechamento do menu em tela de celular.
 
