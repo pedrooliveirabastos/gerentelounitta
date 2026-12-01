@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Plus, TrendingUp, TrendingDown, Wallet, Trash2 } from "lucide-react";
 import { usePedidos, usePagamentos, useTransacoes, useUpsertTransacao, useDeleteTransacao } from "@/lib/queries";
 import { cashRevenue } from "@/lib/revenue";
+import { financeRange, financeYears, type FinancePeriod } from "@/lib/financePeriods";
 import { brl, toISODate } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,23 +37,20 @@ function FinancasPage() {
   const { data: pedidos = [] } = usePedidos();
   const { data: pagamentos = [], isLoading: pagamentosLoading, isError: pagamentosError } = usePagamentos();
   const { data: transacoes = [], isLoading } = useTransacoes();
-  const [periodo, setPeriodo] = useState<"mes" | "ano" | "tudo">("mes");
-  const [cursor] = useState(() => new Date());
+  const [periodo, setPeriodo] = useState<FinancePeriod>("mes");
+  const [anoSelecionado, setAnoSelecionado] = useState(() => new Date().getFullYear());
   const [mesSelecionado, setMesSelecionado] = useState(() => new Date().getMonth());
+  const anosDisponiveis = useMemo(() => financeYears([
+    ...pedidos.map((p) => p.data_entrega),
+    ...pagamentos.map((p) => p.data),
+    ...transacoes.map((t) => t.data),
+  ]), [pedidos, pagamentos, transacoes]);
 
   const { recebido, despesas, lucro, custoProducao, aReceber, monthlyChart, lista } = useMemo(() => {
-    const year = cursor.getFullYear();
+    const year = anoSelecionado;
     const month = mesSelecionado;
-    const ms = toISODate(new Date(year, month, 1));
-    const me = toISODate(new Date(year, month + 1, 0));
-    const ys = `${year}-01-01`;
-    const ye = `${year}-12-31`;
-
-    const inRange = (data: string) => {
-      if (periodo === "mes") return data >= ms && data <= me;
-      if (periodo === "ano") return data >= ys && data <= ye;
-      return true;
-    };
+    const range = financeRange(periodo, year, month);
+    const inRange = (data: string) => !range || (data >= range.start && data <= range.end);
 
     const ativos = pedidos.filter((p) => p.status !== "cancelado");
     const pedidosNoPeriodo = ativos.filter((p) => inRange(p.data_entrega));
@@ -72,7 +70,7 @@ function FinancasPage() {
       0,
     );
 
-    // Gráfico mensal (últimos 12 meses)
+    // Gráfico mensal do ano selecionado
     const monthlyChart = Array.from({ length: 12 }, (_, i) => {
       const d = new Date(year, i, 1);
       const ms2 = toISODate(d);
@@ -87,7 +85,7 @@ function FinancasPage() {
     const lista = transacoes.filter((t) => inRange(t.data));
 
     return { recebido, despesas, lucro, custoProducao, aReceber, monthlyChart, lista };
-  }, [pedidos, pagamentos, transacoes, periodo, cursor, mesSelecionado]);
+  }, [pedidos, pagamentos, transacoes, periodo, anoSelecionado, mesSelecionado]);
 
   return (
     <div className="space-y-10">
@@ -100,7 +98,7 @@ function FinancasPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-end gap-3">
           <div className="flex items-center gap-1 surface-card p-1">
             {(["mes", "ano", "tudo"] as const).map((p) => (
               <button
@@ -114,9 +112,21 @@ function FinancasPage() {
               </button>
             ))}
           </div>
+          {periodo !== "tudo" && (
+            <Select value={String(anoSelecionado)} onValueChange={(value) => setAnoSelecionado(Number(value))}>
+              <SelectTrigger className="w-24" aria-label="Ano de referência">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {anosDisponiveis.map((ano) => (
+                  <SelectItem key={ano} value={String(ano)}>{ano}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
           {periodo === "mes" && (
-            <Select value={String(mesSelecionado)} onValueChange={(v) => setMesSelecionado(Number(v))}>
-              <SelectTrigger className="w-28">
+            <Select value={String(mesSelecionado)} onValueChange={(value) => setMesSelecionado(Number(value))}>
+              <SelectTrigger className="w-28" aria-label="Mês de referência">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -162,7 +172,7 @@ function FinancasPage() {
       {/* Chart mensal */}
       <section>
         <div className="flex items-baseline justify-between mb-4">
-          <h2 className="font-display text-2xl">Por mês — {cursor.getFullYear()}</h2>
+          <h2 className="font-display text-2xl">Por mês — {anoSelecionado}</h2>
           <p className="label-mono">Faturamento vs Despesa</p>
         </div>
         {pagamentosError ? <p role="alert" className="text-destructive">Não foi possível carregar os pagamentos. Tente novamente.</p> : pagamentosLoading ? <p className="text-muted-foreground">carregando…</p> : <MonthlyChart data={monthlyChart} />}
