@@ -80,7 +80,6 @@ function PedidoModalBody({ pedidoId, onClose }: { pedidoId: string; onClose: () 
   }
 
   const restante = Math.max(0, Number(pedido.valor_total) - Number(pedido.valor_recebido));
-  const lucro = Number(pedido.valor_total) - Number(pedido.valor_custo);
 
   const handleDelete = async () => {
     try {
@@ -184,6 +183,16 @@ function PedidoModalBody({ pedidoId, onClose }: { pedidoId: string; onClose: () 
         <Button onClick={() => setEditing(true)} size="sm" className="gap-2 font-mono uppercase tracking-wider text-[0.7rem]">
           <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} /> Editar
         </Button>
+        {pedido.status !== "cancelado" && (
+          <label className="surface-card h-9 px-3 flex items-center gap-2 cursor-pointer">
+            <Checkbox
+              checked={pedido.status === "entregue"}
+              disabled={statusMut.isPending}
+              onCheckedChange={(v) => handleEntregue(v === true)}
+            />
+            <span className="font-mono uppercase tracking-wider text-[0.7rem]">Entregue</span>
+          </label>
+        )}
         <Button
           onClick={() => setConfirmDelete(true)}
           variant="outline"
@@ -194,17 +203,6 @@ function PedidoModalBody({ pedidoId, onClose }: { pedidoId: string; onClose: () 
         </Button>
       </div>
 
-      {pedido.status !== "cancelado" && (
-        <label className="surface-card p-4 flex items-center gap-3 cursor-pointer">
-          <Checkbox
-            checked={pedido.status === "entregue"}
-            disabled={statusMut.isPending}
-            onCheckedChange={(v) => handleEntregue(v === true)}
-          />
-          <span className="font-serif text-base">Pedido entregue</span>
-        </label>
-      )}
-
       <section className="surface-card p-5 grid sm:grid-cols-2 gap-5">
         <Field
           label="Entrega"
@@ -213,31 +211,12 @@ function PedidoModalBody({ pedidoId, onClose }: { pedidoId: string; onClose: () 
         <Field label="Telefone" value={pedido.telefone_cliente ?? "—"} />
         <Field label="Tipo de entrega" value={pedido.tipo_entrega ?? "—"} />
         <Field label="Endereço" value={pedido.endereco_entrega ?? "—"} />
-        <Field label="Tema" value={pedido.tema ?? "—"} />
-        <Field label="Ocasião" value={pedido.ocasiao ?? "—"} />
-        <Field label="Mensagem do topo" value={pedido.mensagem_topo ?? "—"} />
-        <Field label="Complexidade" value={pedido.complexidade ?? "—"} />
-        <Field label="Adicional de vela" value={pedido.vela ? "Sim" : "Não"} />
-        {pedido.vela && <Field label="Qual vela" value={pedido.vela_descricao ?? "—"} />}
-        {pedido.descricao && (
-          <div className="sm:col-span-2">
-            <p className="label-mono">Descrição</p>
-            <p className="mt-1 font-serif text-base whitespace-pre-wrap">{pedido.descricao}</p>
-          </div>
-        )}
+        {pedido.vela && <Field label="Adicional de vela" value={pedido.vela_descricao || "Sim"} />}
         {pedido.observacoes_adicionais && (
           <div className="sm:col-span-2">
             <p className="label-mono">Observações adicionais</p>
             <p className="mt-1 font-serif text-base whitespace-pre-wrap">
               {pedido.observacoes_adicionais}
-            </p>
-          </div>
-        )}
-        {pedido.observacoes_internas && (
-          <div className="sm:col-span-2">
-            <p className="label-mono">Notas internas</p>
-            <p className="mt-1 font-serif text-base whitespace-pre-wrap text-muted-foreground">
-              {pedido.observacoes_internas}
             </p>
           </div>
         )}
@@ -249,11 +228,7 @@ function PedidoModalBody({ pedidoId, onClose }: { pedidoId: string; onClose: () 
           <Money label="Valor total" value={pedido.valor_total} large />
           <Money label="Recebido" value={pedido.valor_recebido} />
           <Money label="Sinal" value={pedido.valor_sinal} />
-          <Money label="Custo" value={pedido.valor_custo} />
-          <Money label="Taxa de entrega" value={pedido.taxa_entrega} />
           <Money label="Restante" value={restante} />
-          <Money label="Lucro estimado" value={lucro} large />
-          <Field label="Forma de pagamento" value={pedido.forma_pagamento ?? "—"} />
         </div>
       </section>
 
