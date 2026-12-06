@@ -13,6 +13,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CurrencyInput } from "@/components/CurrencyInput";
 import { toast } from "sonner";
+import {
+  Bar, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
+} from "recharts";
 
 export const Route = createFileRoute("/_app/financas")({
   head: () => ({ meta: [
@@ -79,7 +82,16 @@ function FinancasPage() {
       const r = cashRevenue(pagamentos, transacoes, pedidos, inM);
       const d2 = ativos.filter((p) => inM(p.data_entrega)).reduce((s, p) => s + Number(p.valor_custo), 0)
         + transacoes.filter((t) => t.tipo === "saida" && inM(t.data)).reduce((s, t) => s + Number(t.valor), 0);
-      return { mes: MESES[i], receita: r, despesa: d2 };
+      const pedidosMes = ativos.filter((p) => inM(p.data_entrega));
+      const vendido = pedidosMes.reduce((s, p) => s + Number(p.valor_total), 0);
+      return {
+        mes: MESES[i],
+        receita: r,
+        despesa: d2,
+        lucro: Math.round((r - d2) * 100) / 100,
+        pedidos: pedidosMes.length,
+        ticket: pedidosMes.length ? Math.round((vendido / pedidosMes.length) * 100) / 100 : 0,
+      };
     });
 
     const lista = transacoes.filter((t) => inRange(t.data));
@@ -170,12 +182,21 @@ function FinancasPage() {
       </section>
 
       {/* Chart mensal */}
-      <section>
-        <div className="flex items-baseline justify-between mb-4">
-          <h2 className="font-display text-2xl">Por mês — {anoSelecionado}</h2>
-          <p className="label-mono">Faturamento vs Despesa</p>
+      <section className="grid gap-6 lg:grid-cols-2">
+        <div className="min-w-0">
+          <div className="flex items-baseline justify-between mb-4">
+            <h2 className="font-display text-2xl">Por mês — {anoSelecionado}</h2>
+            <p className="label-mono">Faturamento vs Despesa</p>
+          </div>
+          {pagamentosError ? <p role="alert" className="text-destructive">Não foi possível carregar os pagamentos. Tente novamente.</p> : pagamentosLoading ? <p className="text-muted-foreground">carregando…</p> : <MonthlyChart data={monthlyChart} />}
         </div>
-        {pagamentosError ? <p role="alert" className="text-destructive">Não foi possível carregar os pagamentos. Tente novamente.</p> : pagamentosLoading ? <p className="text-muted-foreground">carregando…</p> : <MonthlyChart data={monthlyChart} />}
+        <div className="min-w-0">
+          <div className="flex items-baseline justify-between mb-4">
+            <h2 className="font-display text-2xl">Desempenho — {anoSelecionado}</h2>
+            <p className="label-mono">Lucro · Pedidos · Ticket médio</p>
+          </div>
+          {pagamentosError ? <p role="alert" className="text-destructive">Não foi possível carregar os pagamentos. Tente novamente.</p> : pagamentosLoading ? <p className="text-muted-foreground">carregando…</p> : <PerformanceChart data={monthlyChart} />}
+        </div>
       </section>
 
       {/* Transações manuais */}
@@ -267,6 +288,62 @@ function MonthlyChart({ data }: { data: { mes: string; receita: number; despesa:
             <span className="font-mono text-[0.65rem] uppercase tracking-wider text-muted-foreground">Despesa</span>
           </div>
         </div>
+    </div>
+  );
+}
+
+type PerformancePoint = { mes: string; lucro: number; pedidos: number; ticket: number };
+
+/** Lucro e ticket médio (R$, eixo esquerdo) e pedidos do mês (quantidade, eixo direito). */
+function PerformanceChart({ data }: { data: PerformancePoint[] }) {
+  const money = (v: number) => brl(v);
+  return (
+    <div className="surface-card p-6">
+      <div className="h-48">
+        <ResponsiveContainer width="100%" height="100%">
+          <ComposedChart data={data} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
+            <CartesianGrid vertical={false} stroke="var(--border)" />
+            <XAxis
+              dataKey="mes"
+              tickLine={false}
+              axisLine={false}
+              tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
+            />
+            <YAxis yAxisId="valor" hide />
+            <YAxis yAxisId="qtd" orientation="right" hide />
+            <ReferenceLine yAxisId="valor" y={0} stroke="var(--border)" />
+            <Tooltip
+              cursor={{ fill: "var(--secondary)", opacity: 0.4 }}
+              contentStyle={{
+                background: "var(--card)",
+                border: "1px solid var(--border)",
+                borderRadius: 4,
+                fontSize: 12,
+              }}
+              formatter={(value: number, name: string) =>
+                name === "Pedidos" ? [value, name] : [money(value), name]
+              }
+            />
+            <Bar yAxisId="qtd" dataKey="pedidos" name="Pedidos" fill="var(--accent)" radius={[2, 2, 0, 0]} />
+            <Line yAxisId="valor" dataKey="lucro" name="Lucro" type="monotone" stroke="var(--foreground)" strokeWidth={2} dot={{ r: 2 }} />
+            <Line yAxisId="valor" dataKey="ticket" name="Ticket médio" type="monotone" stroke="var(--muted-foreground)" strokeWidth={2} strokeDasharray="4 3" dot={{ r: 2 }} />
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
+      <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 mt-4 pt-4 border-t border-border">
+        <div className="flex items-center gap-2">
+          <span className="w-4 h-0.5 bg-foreground" />
+          <span className="font-mono text-[0.65rem] uppercase tracking-wider text-muted-foreground">Lucro</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="w-3 h-3 bg-accent" />
+          <span className="font-mono text-[0.65rem] uppercase tracking-wider text-muted-foreground">Pedidos no mês</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="w-4 border-t-2 border-dashed border-muted-foreground" />
+          <span className="font-mono text-[0.65rem] uppercase tracking-wider text-muted-foreground">Ticket médio</span>
+        </div>
+      </div>
     </div>
   );
 }
