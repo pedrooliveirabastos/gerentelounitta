@@ -32,6 +32,12 @@ const STATUS_LABEL: Record<string, string> = {
   cancelado: "Cancelado",
 };
 
+const PAGAMENTO_LABEL: Record<string, string> = {
+  pendente: "Pendente",
+  parcial: "Parcial",
+  pago: "Pago",
+};
+
 type Props = {
   pedidoId: string;
   className?: string;
@@ -227,8 +233,8 @@ function PedidoModalBody({ pedidoId, onClose }: { pedidoId: string; onClose: () 
         <div className="mt-4 grid sm:grid-cols-2 gap-5">
           <Money label="Valor total" value={pedido.valor_total} large />
           <Money label="Recebido" value={pedido.valor_recebido} />
-          <Money label="Sinal" value={pedido.valor_sinal} />
           <Money label="Restante" value={restante} />
+          <Field label="Pagamento" value={PAGAMENTO_LABEL[pedido.status_pagamento] ?? pedido.status_pagamento} />
         </div>
       </section>
 
