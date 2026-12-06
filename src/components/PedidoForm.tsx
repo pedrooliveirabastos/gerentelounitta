@@ -159,7 +159,6 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
 
   // Financeiro
   const [valorTotal, setValorTotal] = useState(String(initial?.valor_total ?? ""));
-  const [valorSinal, setValorSinal] = useState(String(initial?.valor_sinal ?? ""));
   const [valorRecebido, setValorRecebido] = useState(String(initial?.valor_recebido ?? ""));
 
 
@@ -301,7 +300,6 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
         data_entrega: dataEntrega,
         hora_entrega: horaEntrega || null,
         valor_total: num(valorTotal),
-        valor_sinal: num(valorSinal),
         valor_recebido: num(valorRecebido),
         status,
         tipo_entrega: tipoEntrega || null,
@@ -707,14 +705,11 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
 
       {/* Financeiro */}
       <Section title="Financeiro">
-        <div className="grid sm:grid-cols-3 gap-3">
+        <div className="grid sm:grid-cols-2 gap-3">
           <Field label="Valor total (R$)">
             <Input inputMode="decimal" value={valorTotal} onChange={(e) => setValorTotal(e.target.value)} className="bg-card font-mono text-base h-11" placeholder="0,00" />
           </Field>
-          <Field label="Sinal recebido">
-            <Input inputMode="decimal" value={valorSinal} onChange={(e) => setValorSinal(e.target.value)} className="bg-card font-mono text-base h-11" placeholder="0,00" />
-          </Field>
-          <Field label="Total recebido">
+          <Field label="Valor já recebido (R$)">
             <Input inputMode="decimal" value={valorRecebido} onChange={(e) => setValorRecebido(e.target.value)} className="bg-card font-mono text-base h-11" placeholder="0,00" />
           </Field>
 
