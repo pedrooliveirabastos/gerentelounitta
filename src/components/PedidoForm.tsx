@@ -10,6 +10,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { Search, X } from "lucide-react";
+import { matchesSearch } from "@/lib/search";
 import { cn } from "@/lib/utils";
 
 
@@ -173,13 +174,9 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
 
   // Suggestions for cliente
   const filteredClientes = useMemo(() => {
-    const term = clienteSearch.trim().toLowerCase();
-    if (!term) return [];
+    if (!clienteSearch.trim()) return [];
     return clientes
-      .filter((c) =>
-        c.nome.toLowerCase().includes(term) ||
-        (c.telefone ?? "").toLowerCase().includes(term),
-      )
+      .filter((c) => matchesSearch(clienteSearch, c.nome, c.telefone))
       .slice(0, 6);
   }, [clientes, clienteSearch]);
 
