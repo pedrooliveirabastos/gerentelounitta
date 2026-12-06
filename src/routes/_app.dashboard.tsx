@@ -18,12 +18,59 @@ export const Route = createFileRoute("/_app/dashboard")({
   component: DashboardPage,
 });
 
+const FRASES = [
+  "Boa, hoje é dia de criar.",
+  "Cada pedido é um pedacinho do seu talento.",
+  "Rebeca, o que você faz com as mãos vira alegria na vida dos outros.",
+  "Um dia de cada vez, uma entrega de cada vez.",
+  "Capricho é o seu ingrediente secreto.",
+  "Hoje vai ser lindo, e vai dar certo.",
+  "Seu trabalho tem alma, e as pessoas sentem.",
+  "Comece pequeno, termine incrível. Como sempre.",
+  "Quem cria com amor, colhe com fartura.",
+  "Respire fundo: você já fez isso antes e fez bem.",
+  "Que seu dia seja doce e cheio de encomendas.",
+  "O que nasce das suas mãos conta histórias.",
+  "Você não vende só produtos, você entrega carinho.",
+  "Grandes negócios começam com um sonho e muita dedicação.",
+  "Confie no seu processo. Está dando certo.",
+  "Mais um dia para fazer a Lounitta brilhar.",
+];
+
+// Dia cheio: mais de 8 encomendas para entregar hoje
+const FRASES_DIA_CHEIO = [
+  "Hoje vai ser lindo, e vai dar certo.",
+  "Dia cheio? Você nasceu pra isso. Vai com calma e com capricho.",
+  "Muitas encomendas, e todas vão sair perfeitas.",
+  "Um pedido de cada vez, e no fim do dia tudo entregue.",
+  "Dia de casa cheia: prova de que seu trabalho é amado.",
+  "Respire, organize e brilhe. Você dá conta!",
+];
+
+// Dia sem entregas agendadas
+const FRASES_DIA_VAZIO = [
+  "Dia tranquilo: aproveite para criar, planejar e descansar.",
+  "Sem entregas hoje. Que tal inventar algo novo?",
+  "Calmaria também faz parte. Recarregue as energias.",
+];
+
+const LIMITE_DIA_CHEIO = 8;
+
+function fraseDoDia(entregasHoje: number | null, d = new Date()) {
+  const dia = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+  if (entregasHoje !== null) {
+    if (entregasHoje > LIMITE_DIA_CHEIO) return FRASES_DIA_CHEIO[dia % FRASES_DIA_CHEIO.length];
+    if (entregasHoje === 0) return FRASES_DIA_VAZIO[dia % FRASES_DIA_VAZIO.length];
+  }
+  return FRASES[dia % FRASES.length];
+}
+
 function DashboardPage() {
   const { data: pedidos = [], isLoading } = usePedidos();
   const { data: transacoes = [], isLoading: isLoadingTransacoes } = useTransacoes();
   const { data: pagamentos = [], isLoading: isLoadingPagamentos, isError: pagamentosError } = usePagamentos();
 
-  const { weekOrders, next, totalReceber, faturamentoTotal } = useMemo(() => {
+  const { weekOrders, next, totalReceber, faturamentoTotal, entregasHoje } = useMemo(() => {
     const ws = toISODate(startOfWeek());
     const we = toISODate(endOfWeek());
     const today = toISODate(new Date());
@@ -41,15 +88,19 @@ function DashboardPage() {
     );
     const faturamentoTotal = cashRevenue(pagamentos, transacoes, pedidos);
 
-    return { weekOrders: wk, next, totalReceber, faturamentoTotal };
+    const entregasHoje = ativos.filter((p) => p.data_entrega === today).length;
+
+    return { weekOrders: wk, next, totalReceber, faturamentoTotal, entregasHoje };
   }, [pedidos, pagamentos, transacoes]);
+
+  const frase = fraseDoDia(isLoading ? null : entregasHoje);
 
   return (
     <div className="space-y-10">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="label-mono">Painel</p>
-          <h1 className="font-display text-4xl md:text-5xl mt-2">Boa, hoje é dia de criar.</h1>
+          <h1 className="font-display text-4xl md:text-5xl mt-2">{frase}</h1>
           <p className="mt-3 font-serif text-lg text-muted-foreground italic">
             {formatDateLong(new Date())}
           </p>
