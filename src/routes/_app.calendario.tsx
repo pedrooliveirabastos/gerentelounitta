@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Check } from "lucide-react";
 import { usePedidos, useSetPedidoStatus, type Pedido } from "@/lib/queries";
-import { brl, toISODate } from "@/lib/format";
+import { brl, formatDateLong, toISODate } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { PedidoModalTrigger } from "@/components/PedidoModal";
@@ -93,7 +93,7 @@ function CalendarioPage() {
   }, [cursor, view, month, year]);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 md:space-y-8 min-w-0">
       <header className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="label-mono">Agenda</p>
@@ -103,12 +103,12 @@ function CalendarioPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-1 surface-card p-1">
+        <div className="grid grid-cols-3 md:flex items-center gap-1 surface-card p-1 w-full md:w-auto">
           {(["semana", "mes", "ano"] as ViewMode[]).map((v) => (
             <button
               key={v}
               onClick={() => setView(v)}
-              className={`px-4 py-2 font-mono text-[0.7rem] uppercase tracking-wider transition-colors ${
+              className={`px-4 py-2.5 md:py-2 font-mono text-[0.7rem] uppercase tracking-wider transition-colors ${
                 view === v
                   ? "bg-foreground text-background"
                   : "text-muted-foreground hover:text-foreground"
@@ -121,46 +121,38 @@ function CalendarioPage() {
       </header>
 
       {/* Navigation bar */}
-      <div className="flex items-center justify-between gap-4 surface-card px-4 py-3">
-        <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => navigate(-1)}
-            className="h-9 w-9"
-            aria-label="Anterior"
-          >
-            <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => navigate(1)}
-            className="h-9 w-9"
-            aria-label="Próximo"
-          >
-            <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
-          </Button>
+      <div className="surface-card px-3 py-3 md:px-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-4">
+        <div className="flex items-center justify-between md:justify-start gap-2">
+          <div className="flex items-center gap-1">
+            <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="h-10 w-10 md:h-9 md:w-9" aria-label="Anterior">
+              <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
+            </Button>
+            <Button variant="ghost" size="icon" onClick={() => navigate(1)} className="h-10 w-10 md:h-9 md:w-9" aria-label="Próximo">
+              <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
+            </Button>
+          </div>
+          <h2 className="md:hidden flex-1 min-w-0 text-center font-display text-lg capitalize leading-tight">{headerLabel}</h2>
           <button
             onClick={goToday}
-            className="ml-2 font-mono text-[0.7rem] uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
+            className="md:ml-2 px-2 py-2 font-mono text-[0.7rem] uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
           >
             Hoje
           </button>
         </div>
 
-        <h2 className="font-display text-xl md:text-2xl capitalize">{headerLabel}</h2>
+        <h2 className="hidden md:block font-display text-2xl capitalize">{headerLabel}</h2>
 
-        <div className="flex items-center gap-2">
+        <div className="grid grid-cols-[1fr_auto] md:flex items-center gap-2">
           <select
             value={month}
             onChange={(e) => {
               const d = new Date(cursor);
+              d.setDate(1);
               d.setMonth(Number(e.target.value));
               setCursor(d);
             }}
             disabled={view === "ano"}
-            className="bg-card border border-border px-2 py-1.5 font-serif text-sm disabled:opacity-40"
+            className="min-w-0 bg-card border border-border px-2 py-2 md:py-1.5 font-serif text-sm disabled:opacity-40"
           >
             {MESES.map((m, i) => (
               <option key={m} value={i}>{m}</option>
@@ -173,7 +165,7 @@ function CalendarioPage() {
               d.setFullYear(Number(e.target.value));
               setCursor(d);
             }}
-            className="bg-card border border-border px-2 py-1.5 font-serif text-sm"
+            className="bg-card border border-border px-2 py-2 md:py-1.5 font-serif text-sm"
           >
             {Array.from({ length: 7 }, (_, i) => year - 3 + i).map((y) => (
               <option key={y} value={y}>{y}</option>
@@ -204,6 +196,8 @@ function MonthView({ cursor, byDate }: { cursor: Date; byDate: Map<string, Pedid
   const year = cursor.getFullYear();
   const month = cursor.getMonth();
   const today = toISODate(new Date());
+  const [selected, setSelected] = useState<string>(today);
+  const selectedItems = byDate.get(selected) ?? [];
 
   const cells = useMemo(() => {
     const first = new Date(year, month, 1);
@@ -218,7 +212,91 @@ function MonthView({ cursor, byDate }: { cursor: Date; byDate: Map<string, Pedid
   }, [year, month]);
 
   return (
-    <div className="surface-card overflow-hidden">
+    <>
+    {/* Mobile: grade compacta + lista do dia selecionado */}
+    <div className="md:hidden space-y-4">
+      <div className="surface-card overflow-hidden">
+        <div className="grid grid-cols-7 border-b border-border">
+          {DIAS_SEMANA.map((d) => (
+            <div key={d} className="py-2 label-mono text-center !text-[0.6rem]">{d.slice(0, 3)}</div>
+          ))}
+        </div>
+        <div className="grid grid-cols-7">
+          {cells.map((d, i) => {
+            const iso = toISODate(d);
+            const inMonth = d.getMonth() === month;
+            const isToday = iso === today;
+            const isSel = iso === selected;
+            const items = byDate.get(iso) ?? [];
+            const pendentes = items.filter((p) => p.status !== "entregue").length;
+            return (
+              <button
+                key={i}
+                type="button"
+                onClick={() => setSelected(iso)}
+                className={`h-14 flex flex-col items-center justify-center gap-1 border-b border-r border-border ${
+                  (i + 1) % 7 === 0 ? "border-r-0" : ""
+                } ${i >= 35 ? "border-b-0" : ""} ${inMonth ? "bg-background" : "bg-muted/20"} ${
+                  isSel ? "bg-foreground text-background" : ""
+                }`}
+              >
+                <span
+                  className={`font-mono text-xs ${
+                    !isSel && isToday ? "underline underline-offset-4 font-bold" : ""
+                  } ${!isSel && !inMonth ? "text-muted-foreground/50" : ""}`}
+                >
+                  {d.getDate()}
+                </span>
+                <span className="flex h-1.5 gap-0.5">
+                  {items.length > 0 && (
+                    <>
+                      <span className={`h-1.5 w-1.5 rounded-full ${isSel ? "bg-background" : pendentes > 0 ? "bg-foreground" : "bg-muted-foreground/40"}`} />
+                      {items.length > 1 && (
+                        <span className={`h-1.5 w-1.5 rounded-full ${isSel ? "bg-background" : pendentes > 1 ? "bg-foreground" : "bg-muted-foreground/40"}`} />
+                      )}
+                      {items.length > 2 && (
+                        <span className={`font-mono text-[0.5rem] leading-none ${isSel ? "text-background" : "text-muted-foreground"}`}>+</span>
+                      )}
+                    </>
+                  )}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="surface-card p-4">
+        <div className="flex items-baseline justify-between mb-3">
+          <p className="label-mono">{formatDateLong(selected)}</p>
+          <span className="font-mono text-[0.65rem] text-muted-foreground">
+            {selectedItems.length} {selectedItems.length === 1 ? "pedido" : "pedidos"}
+          </span>
+        </div>
+        {selectedItems.length === 0 ? (
+          <p className="font-serif italic text-sm text-muted-foreground">nenhuma entrega neste dia</p>
+        ) : (
+          <ul className="space-y-3">
+            {selectedItems.map((p) => {
+              const entregue = p.status === "entregue";
+              return (
+                <li key={p.id} className="flex items-center gap-3">
+                  <PedidoModalTrigger pedidoId={p.id} className="flex-1 min-w-0 block text-left">
+                    <p className={`font-serif text-base leading-tight truncate ${entregue ? "line-through text-muted-foreground" : ""}`}>
+                      {p.hora_entrega ? `${p.hora_entrega.slice(0, 5)} · ` : ""}{p.nome_produto}
+                    </p>
+                    <p className="font-mono text-[0.65rem] text-muted-foreground truncate">{p.nome_cliente}</p>
+                  </PedidoModalTrigger>
+                  <DeliveredCheck pedido={p} />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </div>
+
+    <div className="hidden md:block surface-card overflow-hidden">
       <div className="grid grid-cols-7 border-b border-border">
         {DIAS_SEMANA.map((d) => (
           <div key={d} className="px-3 py-2 label-mono text-center">{d}</div>
@@ -287,6 +365,7 @@ function MonthView({ cursor, byDate }: { cursor: Date; byDate: Map<string, Pedid
         })}
       </div>
     </div>
+    </>
   );
 }
 
@@ -310,7 +389,7 @@ function WeekView({ cursor, byDate }: { cursor: Date; byDate: Map<string, Pedido
         const isToday = iso === today;
         const total = items.reduce((s, p) => s + Number(p.valor_total), 0);
         return (
-          <div key={iso} className={`surface-card p-4 ${isToday ? "ring-1 ring-foreground" : ""}`}>
+          <div key={iso} className={`surface-card p-4 min-w-0 ${isToday ? "ring-1 ring-foreground" : ""}`}>
             <div className="flex items-baseline justify-between mb-3">
               <div>
                 <p className="label-mono">{DIAS_SEMANA[(d.getDay() + 6) % 7]}</p>

@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from "react";
-import { usePedido, useDeletePedido, useUpsertPedido } from "@/lib/queries";
+import { usePedido, useDeletePedido, useUpsertPedido, useSetPedidoStatus } from "@/lib/queries";
 import { brl, formatDateLong } from "@/lib/format";
 import { PedidoForm } from "@/components/PedidoForm";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -61,6 +62,7 @@ function PedidoModalBody({ pedidoId, onClose }: { pedidoId: string; onClose: () 
   const { data: pedido, isLoading } = usePedido(pedidoId);
   const deleteMut = useDeletePedido();
   const pagarMut = useUpsertPedido();
+  const statusMut = useSetPedidoStatus();
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmPagar, setConfirmPagar] = useState(false);
@@ -87,6 +89,15 @@ function PedidoModalBody({ pedidoId, onClose }: { pedidoId: string; onClose: () 
       onClose();
     } catch (e) {
       toast.error("Erro ao excluir", { description: (e as Error).message });
+    }
+  };
+
+  const handleEntregue = async (checked: boolean) => {
+    try {
+      await statusMut.mutateAsync({ id: pedido.id, status: checked ? "entregue" : "novo" });
+      toast.success(checked ? "Pedido entregue" : "Marcado como pendente");
+    } catch (e) {
+      toast.error("Erro ao atualizar", { description: (e as Error).message });
     }
   };
 
@@ -182,6 +193,17 @@ function PedidoModalBody({ pedidoId, onClose }: { pedidoId: string; onClose: () 
           <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
         </Button>
       </div>
+
+      {pedido.status !== "cancelado" && (
+        <label className="surface-card p-4 flex items-center gap-3 cursor-pointer">
+          <Checkbox
+            checked={pedido.status === "entregue"}
+            disabled={statusMut.isPending}
+            onCheckedChange={(v) => handleEntregue(v === true)}
+          />
+          <span className="font-serif text-base">Pedido entregue</span>
+        </label>
+      )}
 
       <section className="surface-card p-5 grid sm:grid-cols-2 gap-5">
         <Field
