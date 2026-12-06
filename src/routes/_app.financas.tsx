@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CurrencyInput } from "@/components/CurrencyInput";
 import { toast } from "sonner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
@@ -45,20 +46,152 @@ const percentualDoFaturamento = (valor: number, faturamento: number) => {
   return `${((valor / faturamento) * 100).toFixed(1).replace(".", ",")}% do faturamento`;
 };
 
-function FinancasPage() {
-  const { data: pedidos = [] } = usePedidos();
-  const { data: pagamentos = [], isLoading: pagamentosLoading, isError: pagamentosError } = usePagamentos();
-  const { data: transacoes = [], isLoading } = useTransacoes();
+function usePeriodFilter() {
   const [periodo, setPeriodo] = useState<FinancePeriod>("mes");
-  const [anoSelecionado, setAnoSelecionado] = useState(() => new Date().getFullYear());
-  const [mesSelecionado, setMesSelecionado] = useState(() => new Date().getMonth());
-  const anosDisponiveis = useMemo(() => financeYears([
+  const [ano, setAno] = useState(() => new Date().getFullYear());
+  const [mes, setMes] = useState(() => new Date().getMonth());
+  return { periodo, setPeriodo, ano, setAno, mes, setMes };
+}
+type PeriodFilterState = ReturnType<typeof usePeriodFilter>;
+
+function useAnosDisponiveis() {
+  const { data: pedidos = [] } = usePedidos();
+  const { data: pagamentos = [] } = usePagamentos();
+  const { data: transacoes = [] } = useTransacoes();
+  return useMemo(() => financeYears([
     ...pedidos.map((p) => p.data_entrega),
     ...pagamentos.map((p) => p.data),
     ...transacoes.map((t) => t.data),
   ]), [pedidos, pagamentos, transacoes]);
+}
 
-  const { recebido, despesas, lucro, custoProducao, aReceber, monthlyChart, lista } = useMemo(() => {
+/** Filtro Mês / Ano / Tudo, com seus seletores. Cada aba tem o seu próprio estado. */
+function PeriodFilter({ filter, children }: { filter: PeriodFilterState; children?: React.ReactNode }) {
+  const anosDisponiveis = useAnosDisponiveis();
+  const { periodo, setPeriodo, ano, setAno, mes, setMes } = filter;
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <div className="flex items-center gap-1 surface-card p-1">
+        {(["mes", "ano", "tudo"] as const).map((p) => (
+          <button
+            key={p}
+            onClick={() => setPeriodo(p)}
+            className={`px-3 py-1.5 font-mono text-[0.65rem] uppercase tracking-wider transition-colors ${
+              periodo === p ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {p === "mes" ? "Mês" : p === "ano" ? "Ano" : "Tudo"}
+          </button>
+        ))}
+      </div>
+      {periodo !== "tudo" && (
+        <Select value={String(ano)} onValueChange={(value) => setAno(Number(value))}>
+          <SelectTrigger className="w-24" aria-label="Ano de referência">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {anosDisponiveis.map((a) => (
+              <SelectItem key={a} value={String(a)}>{a}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+      {periodo === "mes" && (
+        <Select value={String(mes)} onValueChange={(value) => setMes(Number(value))}>
+          <SelectTrigger className="w-28" aria-label="Mês de referência">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {MESES.map((m, index) => (
+              <SelectItem key={m} value={String(index)}>{m}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+      {children}
+    </div>
+  );
+}
+
+function FinancasPage() {
+  return (
+    <div className="space-y-8">
+      <header>
+        <p className="label-mono">Números</p>
+        <h1 className="font-display text-4xl md:text-5xl mt-2">Finanças</h1>
+        <p className="mt-3 font-serif text-lg italic text-muted-foreground">
+          Faturamento, despesa e lucro com clareza.
+        </p>
+      </header>
+
+      <Tabs defaultValue="lancamentos" className="space-y-8">
+        <TabsList>
+          <TabsTrigger value="lancamentos">Lançamentos</TabsTrigger>
+          <TabsTrigger value="resumo">Resumo</TabsTrigger>
+        </TabsList>
+        <TabsContent value="lancamentos" className="space-y-8 mt-0">
+          <LancamentosTab />
+        </TabsContent>
+        <TabsContent value="resumo" className="space-y-10 mt-0">
+          <ResumoTab />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+function LancamentosTab() {
+  const { data: transacoes = [], isLoading } = useTransacoes();
+  const filter = usePeriodFilter();
+
+  const lista = useMemo(() => {
+    const range = financeRange(filter.periodo, filter.ano, filter.mes);
+    return transacoes.filter((t) => !range || (t.data >= range.start && t.data <= range.end));
+  }, [transacoes, filter.periodo, filter.ano, filter.mes]);
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <PeriodFilter filter={filter} />
+        <NovaTransacaoDialog />
+      </div>
+
+      <section>
+        <div className="flex items-baseline justify-between mb-4">
+          <h2 className="font-display text-2xl">Lançamentos manuais</h2>
+          <p className="label-mono">{lista.length} no período</p>
+        </div>
+
+        {isLoading ? (
+          <p className="font-serif italic text-muted-foreground">carregando…</p>
+        ) : lista.length === 0 ? (
+          <div className="surface-card p-10 text-center">
+            <p className="label-mono">vazio</p>
+            <h3 className="mt-3 font-display text-2xl">Sem lançamentos manuais</h3>
+            <p className="mt-2 font-serif text-base text-muted-foreground">
+              Adicione despesas (insumos, taxas) ou entradas extras.
+            </p>
+          </div>
+        ) : (
+          <ul className="surface-card divide-y divide-border">
+            {lista.map((t) => (
+              <TransacaoItem key={t.id} transacao={t} />
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
+  );
+}
+
+function ResumoTab() {
+  const { data: pedidos = [] } = usePedidos();
+  const { data: pagamentos = [], isLoading: pagamentosLoading, isError: pagamentosError } = usePagamentos();
+  const { data: transacoes = [] } = useTransacoes();
+  const filter = usePeriodFilter();
+  const { periodo, ano: anoSelecionado, mes: mesSelecionado } = filter;
+
+  const { recebido, despesas, lucro, custoProducao, aReceber, monthlyChart } = useMemo(() => {
     const year = anoSelecionado;
     const month = mesSelecionado;
     const range = financeRange(periodo, year, month);
@@ -103,66 +236,15 @@ function FinancasPage() {
       };
     });
 
-    const lista = transacoes.filter((t) => inRange(t.data));
-
-    return { recebido, despesas, lucro, custoProducao, aReceber, monthlyChart, lista };
+    return { recebido, despesas, lucro, custoProducao, aReceber, monthlyChart };
   }, [pedidos, pagamentos, transacoes, periodo, anoSelecionado, mesSelecionado]);
 
   const mesAtual = monthlyChart[mesSelecionado];
   const mesAnterior = mesSelecionado > 0 ? monthlyChart[mesSelecionado - 1] : undefined;
 
   return (
-    <div className="space-y-10">
-      <header className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-        <div>
-          <p className="label-mono">Números</p>
-          <h1 className="font-display text-4xl md:text-5xl mt-2">Finanças</h1>
-          <p className="mt-3 font-serif text-lg italic text-muted-foreground">
-            Faturamento, despesa e lucro com clareza.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-end gap-3">
-          <div className="flex items-center gap-1 surface-card p-1">
-            {(["mes", "ano", "tudo"] as const).map((p) => (
-              <button
-                key={p}
-                onClick={() => setPeriodo(p)}
-                className={`px-3 py-1.5 font-mono text-[0.65rem] uppercase tracking-wider transition-colors ${
-                  periodo === p ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {p === "mes" ? "Mês" : p === "ano" ? "Ano" : "Tudo"}
-              </button>
-            ))}
-          </div>
-          {periodo !== "tudo" && (
-            <Select value={String(anoSelecionado)} onValueChange={(value) => setAnoSelecionado(Number(value))}>
-              <SelectTrigger className="w-24" aria-label="Ano de referência">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {anosDisponiveis.map((ano) => (
-                  <SelectItem key={ano} value={String(ano)}>{ano}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-          {periodo === "mes" && (
-            <Select value={String(mesSelecionado)} onValueChange={(value) => setMesSelecionado(Number(value))}>
-              <SelectTrigger className="w-28" aria-label="Mês de referência">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {MESES.map((mes, index) => (
-                  <SelectItem key={mes} value={String(index)}>{mes}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-          <NovaTransacaoDialog />
-        </div>
-      </header>
+    <>
+      <PeriodFilter filter={filter} />
 
       {/* Cards */}
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -214,14 +296,7 @@ function FinancasPage() {
           <p className="text-muted-foreground">carregando…</p>
         ) : (
           <>
-            <div className="grid gap-4 sm:grid-cols-3">
-              <StatCard
-                icon={<Wallet className="h-4 w-4" strokeWidth={1.5} />}
-                label="Lucro do mês"
-                value={brl(mesAtual.lucro)}
-                hint={variacao(mesAtual.lucro, mesAnterior?.lucro, mesAnterior && MESES[mesSelecionado - 1])}
-                tone={mesAtual.lucro >= 0 ? "positive" : "negative"}
-              />
+            <div className="grid gap-4 sm:grid-cols-2">
               <StatCard
                 icon={<ShoppingBag className="h-4 w-4" strokeWidth={1.5} />}
                 label="Pedidos no mês"
@@ -247,33 +322,7 @@ function FinancasPage() {
           </>
         )}
       </section>
-
-      {/* Transações manuais */}
-      <section>
-        <div className="flex items-baseline justify-between mb-4">
-          <h2 className="font-display text-2xl">Lançamentos manuais</h2>
-          <p className="label-mono">{lista.length} no período</p>
-        </div>
-
-        {isLoading ? (
-          <p className="font-serif italic text-muted-foreground">carregando…</p>
-        ) : lista.length === 0 ? (
-          <div className="surface-card p-10 text-center">
-            <p className="label-mono">vazio</p>
-            <h3 className="mt-3 font-display text-2xl">Sem lançamentos manuais</h3>
-            <p className="mt-2 font-serif text-base text-muted-foreground">
-              Adicione despesas (insumos, taxas) ou entradas extras.
-            </p>
-          </div>
-        ) : (
-          <ul className="surface-card divide-y divide-border">
-            {lista.map((t) => (
-              <TransacaoItem key={t.id} transacao={t} />
-            ))}
-          </ul>
-        )}
-      </section>
-    </div>
+    </>
   );
 }
 
@@ -385,15 +434,6 @@ function MiniChart({
       formatter={(value: number) => [money ? brl(value) : value, name]}
     />
   );
-  const axes = (
-    <>
-      <CartesianGrid vertical={false} stroke="var(--border)" />
-      <XAxis dataKey="mes" tickLine={false} axisLine={false} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
-      <YAxis hide domain={[(min: number) => Math.min(0, min), (max: number) => Math.max(1, max)]} />
-      <ReferenceLine y={0} stroke="var(--border)" />
-      {tooltip}
-    </>
-  );
   const margin = { top: 20, right: 8, bottom: 4, left: 8 };
   return (
     // No celular o gráfico rola na horizontal para os valores caberem sem se sobrepor
@@ -402,7 +442,11 @@ function MiniChart({
         <ResponsiveContainer width="100%" height="100%">
           {kind === "bar" ? (
             <BarChart data={data} margin={margin}>
-              {axes}
+              <CartesianGrid vertical={false} stroke="var(--border)" />
+              <XAxis dataKey="mes" tickLine={false} axisLine={false} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
+              <YAxis hide domain={[(min: number) => Math.min(0, min), (max: number) => Math.max(1, max)]} />
+              <ReferenceLine y={0} stroke="var(--border)" />
+              {tooltip}
               <Bar dataKey={dataKey} name={name} radius={[2, 2, 0, 0]}>
                 {data.map((d, i) => (
                   <Cell
@@ -416,7 +460,11 @@ function MiniChart({
             </BarChart>
           ) : (
             <LineChart data={data} margin={margin}>
-              {axes}
+              <CartesianGrid vertical={false} stroke="var(--border)" />
+              <XAxis dataKey="mes" tickLine={false} axisLine={false} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
+              <YAxis hide domain={[(min: number) => Math.min(0, min), (max: number) => Math.max(1, max)]} />
+              <ReferenceLine y={0} stroke="var(--border)" />
+              {tooltip}
               <Line dataKey={dataKey} name={name} type="monotone" stroke="var(--foreground)" strokeWidth={2} dot={{ r: 2.5 }}>
                 <LabelList dataKey={dataKey} position="top" formatter={compactValor} style={{ ...labelStyle, fill: "var(--foreground)" }} />
               </Line>
