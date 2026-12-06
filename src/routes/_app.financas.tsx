@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Plus, TrendingUp, TrendingDown, Wallet, Trash2 } from "lucide-react";
+import { Plus, TrendingUp, TrendingDown, Wallet, Trash2, ShoppingBag, Receipt } from "lucide-react";
 import { usePedidos, usePagamentos, useTransacoes, useUpsertTransacao, useDeleteTransacao } from "@/lib/queries";
 import { cashRevenue } from "@/lib/revenue";
 import { financeRange, financeYears, type FinancePeriod } from "@/lib/financePeriods";
@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { CurrencyInput } from "@/components/CurrencyInput";
 import { toast } from "sonner";
 import {
-  Bar, CartesianGrid, ComposedChart, LabelList, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 
 export const Route = createFileRoute("/_app/financas")({
@@ -30,6 +30,15 @@ export const Route = createFileRoute("/_app/financas")({
 });
 
 const MESES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+
+/** Variação percentual do mês em relação ao anterior, em texto para o card. */
+const variacao = (atual: number, anterior: number | undefined, mesAnterior: string | null | undefined) => {
+  if (anterior === undefined || !mesAnterior) return "Sem mês anterior no ano";
+  if (anterior === 0) return `Sem base em ${mesAnterior}`;
+  const pct = ((atual - anterior) / Math.abs(anterior)) * 100;
+  const sinal = pct > 0 ? "+" : pct < 0 ? "−" : "";
+  return `${sinal}${Math.abs(pct).toFixed(0)}% vs ${mesAnterior}`;
+};
 
 const percentualDoFaturamento = (valor: number, faturamento: number) => {
   if (faturamento <= 0) return "—";
@@ -98,6 +107,9 @@ function FinancasPage() {
 
     return { recebido, despesas, lucro, custoProducao, aReceber, monthlyChart, lista };
   }, [pedidos, pagamentos, transacoes, periodo, anoSelecionado, mesSelecionado]);
+
+  const mesAtual = monthlyChart[mesSelecionado];
+  const mesAnterior = mesSelecionado > 0 ? monthlyChart[mesSelecionado - 1] : undefined;
 
   return (
     <div className="space-y-10">
@@ -182,21 +194,58 @@ function FinancasPage() {
       </section>
 
       {/* Chart mensal */}
-      <section className="grid gap-6 lg:grid-cols-2">
-        <div className="min-w-0">
-          <div className="flex items-baseline justify-between mb-4">
-            <h2 className="font-display text-2xl">Por mês — {anoSelecionado}</h2>
-            <p className="label-mono">Faturamento vs Despesa</p>
-          </div>
-          {pagamentosError ? <p role="alert" className="text-destructive">Não foi possível carregar os pagamentos. Tente novamente.</p> : pagamentosLoading ? <p className="text-muted-foreground">carregando…</p> : <MonthlyChart data={monthlyChart} />}
+      <section>
+        <div className="flex items-baseline justify-between mb-4">
+          <h2 className="font-display text-2xl">Por mês — {anoSelecionado}</h2>
+          <p className="label-mono">Faturamento vs Despesa</p>
         </div>
-        <div className="min-w-0">
-          <div className="flex items-baseline justify-between mb-4">
-            <h2 className="font-display text-2xl">Desempenho — {anoSelecionado}</h2>
-            <p className="label-mono">Lucro · Pedidos · Ticket médio</p>
-          </div>
-          {pagamentosError ? <p role="alert" className="text-destructive">Não foi possível carregar os pagamentos. Tente novamente.</p> : pagamentosLoading ? <p className="text-muted-foreground">carregando…</p> : <PerformanceChart data={monthlyChart} />}
+        {pagamentosError ? <p role="alert" className="text-destructive">Não foi possível carregar os pagamentos. Tente novamente.</p> : pagamentosLoading ? <p className="text-muted-foreground">carregando…</p> : <MonthlyChart data={monthlyChart} />}
+      </section>
+
+      {/* Desempenho do mês + evolução do ano */}
+      <section className="space-y-4">
+        <div className="flex items-baseline justify-between">
+          <h2 className="font-display text-2xl">Desempenho — {MESES[mesSelecionado]}/{anoSelecionado}</h2>
+          <p className="label-mono">Mês selecionado vs anterior</p>
         </div>
+        {pagamentosError ? (
+          <p role="alert" className="text-destructive">Não foi possível carregar os pagamentos. Tente novamente.</p>
+        ) : pagamentosLoading ? (
+          <p className="text-muted-foreground">carregando…</p>
+        ) : (
+          <>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <StatCard
+                icon={<Wallet className="h-4 w-4" strokeWidth={1.5} />}
+                label="Lucro do mês"
+                value={brl(mesAtual.lucro)}
+                hint={variacao(mesAtual.lucro, mesAnterior?.lucro, mesAnterior && MESES[mesSelecionado - 1])}
+                tone={mesAtual.lucro >= 0 ? "positive" : "negative"}
+              />
+              <StatCard
+                icon={<ShoppingBag className="h-4 w-4" strokeWidth={1.5} />}
+                label="Pedidos no mês"
+                value={String(mesAtual.pedidos)}
+                hint={variacao(mesAtual.pedidos, mesAnterior?.pedidos, mesAnterior && MESES[mesSelecionado - 1])}
+              />
+              <StatCard
+                icon={<Receipt className="h-4 w-4" strokeWidth={1.5} />}
+                label="Ticket médio do mês"
+                value={brl(mesAtual.ticket)}
+                hint={variacao(mesAtual.ticket, mesAnterior?.ticket, mesAnterior && MESES[mesSelecionado - 1])}
+              />
+            </div>
+            <ChartCard title="Lucro por mês">
+              <MiniChart data={monthlyChart} dataKey="lucro" name="Lucro" kind="bar" selected={mesSelecionado} money />
+            </ChartCard>
+            <ChartCard title="Pedidos por mês">
+              <MiniChart data={monthlyChart} dataKey="pedidos" name="Pedidos" kind="bar" selected={mesSelecionado} money={false} />
+            </ChartCard>
+            <ChartCard title="Ticket médio por mês">
+              <MiniChart data={monthlyChart} dataKey="ticket" name="Ticket médio" kind="line" selected={mesSelecionado} money />
+            </ChartCard>
+          </>
+        )}
       </section>
 
       {/* Transações manuais */}
@@ -253,30 +302,52 @@ function StatCard({
   );
 }
 
+/** Rótulo compacto para caber no gráfico: 1.250 → "1,3k"; zeros ficam em branco. */
+function compactValor(v: unknown) {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n === 0) return "";
+  const abs = Math.abs(n);
+  const txt = abs >= 1000
+    ? `${(abs / 1000).toFixed(1).replace(".", ",").replace(",0", "")}k`
+    : String(Math.round(abs));
+  return n < 0 ? `-${txt}` : txt;
+}
+
 function MonthlyChart({ data }: { data: { mes: string; receita: number; despesa: number }[] }) {
   const max = Math.max(1, ...data.flatMap((d) => [d.receita, d.despesa]));
   return (
     <div className="surface-card p-6">
-      <div className="flex items-end justify-between gap-2 h-48">
+      {/* No celular o gráfico rola na horizontal para os valores caberem sem se sobrepor */}
+      <div className="overflow-x-auto -mx-2 px-2">
+      <div className="flex items-end justify-between gap-2 h-56 pt-5 max-lg:min-w-[560px]">
         {data.map((d) => (
           <div key={d.mes} className="flex-1 flex flex-col items-center gap-1.5 h-full">
             <div className="flex-1 w-full flex items-end justify-center gap-0.5">
               <div
-                className="w-1/2 bg-foreground transition-all"
+                className="relative w-1/2 bg-foreground transition-all"
                 style={{ height: `${(d.receita / max) * 100}%` }}
                 title={`Faturamento: ${brl(d.receita)}`}
-              />
+              >
+                <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-0.5 font-mono text-[0.55rem] leading-none text-foreground whitespace-nowrap">
+                  {compactValor(d.receita)}
+                </span>
+              </div>
               <div
-                className="w-1/2 bg-muted-foreground/40 transition-all"
+                className="relative w-1/2 bg-muted-foreground/40 transition-all"
                 style={{ height: `${(d.despesa / max) * 100}%` }}
                 title={`Despesa: ${brl(d.despesa)}`}
-              />
+              >
+                <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-0.5 font-mono text-[0.55rem] leading-none text-muted-foreground whitespace-nowrap">
+                  {compactValor(d.despesa)}
+                </span>
+              </div>
             </div>
             <span className="font-mono text-[0.6rem] uppercase tracking-wider text-muted-foreground">
               {d.mes}
             </span>
           </div>
         ))}
+      </div>
       </div>
         <div className="flex items-center justify-center gap-6 mt-4 pt-4 border-t border-border">
           <div className="flex items-center gap-2">
@@ -294,76 +365,74 @@ function MonthlyChart({ data }: { data: { mes: string; receita: number; despesa:
 
 type PerformancePoint = { mes: string; lucro: number; pedidos: number; ticket: number };
 
-/** Lucro e ticket médio (R$, eixo esquerdo) e pedidos do mês (quantidade, eixo direito). */
-function PerformanceChart({ data }: { data: PerformancePoint[] }) {
-  const money = (v: number) => brl(v);
-  // Rótulo compacto para caber no gráfico: 1.250 → "1,3k"; zeros ficam em branco.
-  const compact = (v: unknown) => {
-    const n = Number(v);
-    if (!Number.isFinite(n) || n === 0) return "";
-    const abs = Math.abs(n);
-    const txt = abs >= 1000
-      ? `${(abs / 1000).toFixed(1).replace(".", ",").replace(",0", "")}k`
-      : String(Math.round(abs));
-    return n < 0 ? `-${txt}` : txt;
-  };
-  const labelStyle = { fontSize: 9, fontFamily: "var(--font-mono, monospace)" };
+const labelStyle = { fontSize: 9, fontFamily: "var(--font-mono, monospace)" };
+
+/** Gráfico pequeno de um indicador, com os 12 meses e o valor escrito em cada ponto. */
+function MiniChart({
+  data, dataKey, name, kind, selected, money,
+}: {
+  data: PerformancePoint[];
+  dataKey: "lucro" | "pedidos" | "ticket";
+  name: string;
+  kind: "bar" | "line";
+  selected: number;
+  money: boolean;
+}) {
+  const tooltip = (
+    <Tooltip
+      cursor={{ fill: "var(--secondary)", opacity: 0.4 }}
+      contentStyle={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 4, fontSize: 12 }}
+      formatter={(value: number) => [money ? brl(value) : value, name]}
+    />
+  );
+  const axes = (
+    <>
+      <CartesianGrid vertical={false} stroke="var(--border)" />
+      <XAxis dataKey="mes" tickLine={false} axisLine={false} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
+      <YAxis hide domain={[(min: number) => Math.min(0, min), (max: number) => Math.max(1, max)]} />
+      <ReferenceLine y={0} stroke="var(--border)" />
+      {tooltip}
+    </>
+  );
+  const margin = { top: 20, right: 8, bottom: 4, left: 8 };
   return (
-    <div className="surface-card p-6">
-      {/* No celular o gráfico rola na horizontal para os valores caberem sem se sobrepor */}
-      <div className="overflow-x-auto -mx-2 px-2">
-      <div className="h-56 max-lg:min-w-[560px]">
+    // No celular o gráfico rola na horizontal para os valores caberem sem se sobrepor
+    <div className="overflow-x-auto">
+      <div className="h-44 max-md:min-w-[480px]">
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={data} margin={{ top: 18, right: 4, bottom: 14, left: 4 }}>
-            <CartesianGrid vertical={false} stroke="var(--border)" />
-            <XAxis
-              dataKey="mes"
-              tickLine={false}
-              axisLine={false}
-              tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
-            />
-            <YAxis yAxisId="valor" hide />
-            <YAxis yAxisId="qtd" orientation="right" hide />
-            <ReferenceLine yAxisId="valor" y={0} stroke="var(--border)" />
-            <Tooltip
-              cursor={{ fill: "var(--secondary)", opacity: 0.4 }}
-              contentStyle={{
-                background: "var(--card)",
-                border: "1px solid var(--border)",
-                borderRadius: 4,
-                fontSize: 12,
-              }}
-              formatter={(value: number, name: string) =>
-                name === "Pedidos" ? [value, name] : [money(value), name]
-              }
-            />
-            <Bar yAxisId="qtd" dataKey="pedidos" name="Pedidos" fill="var(--accent)" radius={[2, 2, 0, 0]}>
-              <LabelList dataKey="pedidos" position="insideTop" formatter={compact} style={{ ...labelStyle, fill: "var(--foreground)" }} />
-            </Bar>
-            <Line yAxisId="valor" dataKey="lucro" name="Lucro" type="monotone" stroke="var(--foreground)" strokeWidth={2} dot={{ r: 2 }}>
-              <LabelList dataKey="lucro" position="top" formatter={compact} style={{ ...labelStyle, fill: "var(--foreground)", fontWeight: 600 }} />
-            </Line>
-            <Line yAxisId="valor" dataKey="ticket" name="Ticket médio" type="monotone" stroke="var(--muted-foreground)" strokeWidth={2} strokeDasharray="4 3" dot={{ r: 2 }}>
-              <LabelList dataKey="ticket" position="bottom" formatter={compact} style={{ ...labelStyle, fill: "var(--muted-foreground)" }} />
-            </Line>
-          </ComposedChart>
+          {kind === "bar" ? (
+            <BarChart data={data} margin={margin}>
+              {axes}
+              <Bar dataKey={dataKey} name={name} radius={[2, 2, 0, 0]}>
+                {data.map((d, i) => (
+                  <Cell
+                    key={d.mes}
+                    fill={d[dataKey] < 0 ? "var(--destructive)" : dataKey === "lucro" ? "var(--foreground)" : "var(--accent)"}
+                    fillOpacity={i === selected ? 1 : 0.6}
+                  />
+                ))}
+                <LabelList dataKey={dataKey} position="top" formatter={compactValor} style={{ ...labelStyle, fill: "var(--foreground)" }} />
+              </Bar>
+            </BarChart>
+          ) : (
+            <LineChart data={data} margin={margin}>
+              {axes}
+              <Line dataKey={dataKey} name={name} type="monotone" stroke="var(--foreground)" strokeWidth={2} dot={{ r: 2.5 }}>
+                <LabelList dataKey={dataKey} position="top" formatter={compactValor} style={{ ...labelStyle, fill: "var(--foreground)" }} />
+              </Line>
+            </LineChart>
+          )}
         </ResponsiveContainer>
       </div>
-      </div>
-      <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 mt-4 pt-4 border-t border-border">
-        <div className="flex items-center gap-2">
-          <span className="w-4 h-0.5 bg-foreground" />
-          <span className="font-mono text-[0.65rem] uppercase tracking-wider text-muted-foreground">Lucro</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="w-3 h-3 bg-accent" />
-          <span className="font-mono text-[0.65rem] uppercase tracking-wider text-muted-foreground">Pedidos no mês</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="w-4 border-t-2 border-dashed border-muted-foreground" />
-          <span className="font-mono text-[0.65rem] uppercase tracking-wider text-muted-foreground">Ticket médio</span>
-        </div>
-      </div>
+    </div>
+  );
+}
+
+function ChartCard({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="surface-card p-6 min-w-0">
+      <p className="label-mono mb-2">{title}</p>
+      {children}
     </div>
   );
 }
