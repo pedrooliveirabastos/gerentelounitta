@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { CurrencyInput } from "@/components/CurrencyInput";
 import { toast } from "sonner";
 import {
-  Bar, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Bar, CartesianGrid, ComposedChart, LabelList, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 
 export const Route = createFileRoute("/_app/financas")({
@@ -297,11 +297,24 @@ type PerformancePoint = { mes: string; lucro: number; pedidos: number; ticket: n
 /** Lucro e ticket médio (R$, eixo esquerdo) e pedidos do mês (quantidade, eixo direito). */
 function PerformanceChart({ data }: { data: PerformancePoint[] }) {
   const money = (v: number) => brl(v);
+  // Rótulo compacto para caber no gráfico: 1.250 → "1,3k"; zeros ficam em branco.
+  const compact = (v: unknown) => {
+    const n = Number(v);
+    if (!Number.isFinite(n) || n === 0) return "";
+    const abs = Math.abs(n);
+    const txt = abs >= 1000
+      ? `${(abs / 1000).toFixed(1).replace(".", ",").replace(",0", "")}k`
+      : String(Math.round(abs));
+    return n < 0 ? `-${txt}` : txt;
+  };
+  const labelStyle = { fontSize: 9, fontFamily: "var(--font-mono, monospace)" };
   return (
     <div className="surface-card p-6">
-      <div className="h-48">
+      {/* No celular o gráfico rola na horizontal para os valores caberem sem se sobrepor */}
+      <div className="overflow-x-auto -mx-2 px-2">
+      <div className="h-56 max-lg:min-w-[560px]">
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={data} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
+          <ComposedChart data={data} margin={{ top: 18, right: 4, bottom: 14, left: 4 }}>
             <CartesianGrid vertical={false} stroke="var(--border)" />
             <XAxis
               dataKey="mes"
@@ -324,11 +337,18 @@ function PerformanceChart({ data }: { data: PerformancePoint[] }) {
                 name === "Pedidos" ? [value, name] : [money(value), name]
               }
             />
-            <Bar yAxisId="qtd" dataKey="pedidos" name="Pedidos" fill="var(--accent)" radius={[2, 2, 0, 0]} />
-            <Line yAxisId="valor" dataKey="lucro" name="Lucro" type="monotone" stroke="var(--foreground)" strokeWidth={2} dot={{ r: 2 }} />
-            <Line yAxisId="valor" dataKey="ticket" name="Ticket médio" type="monotone" stroke="var(--muted-foreground)" strokeWidth={2} strokeDasharray="4 3" dot={{ r: 2 }} />
+            <Bar yAxisId="qtd" dataKey="pedidos" name="Pedidos" fill="var(--accent)" radius={[2, 2, 0, 0]}>
+              <LabelList dataKey="pedidos" position="insideTop" formatter={compact} style={{ ...labelStyle, fill: "var(--foreground)" }} />
+            </Bar>
+            <Line yAxisId="valor" dataKey="lucro" name="Lucro" type="monotone" stroke="var(--foreground)" strokeWidth={2} dot={{ r: 2 }}>
+              <LabelList dataKey="lucro" position="top" formatter={compact} style={{ ...labelStyle, fill: "var(--foreground)", fontWeight: 600 }} />
+            </Line>
+            <Line yAxisId="valor" dataKey="ticket" name="Ticket médio" type="monotone" stroke="var(--muted-foreground)" strokeWidth={2} strokeDasharray="4 3" dot={{ r: 2 }}>
+              <LabelList dataKey="ticket" position="bottom" formatter={compact} style={{ ...labelStyle, fill: "var(--muted-foreground)" }} />
+            </Line>
           </ComposedChart>
         </ResponsiveContainer>
+      </div>
       </div>
       <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 mt-4 pt-4 border-t border-border">
         <div className="flex items-center gap-2">
