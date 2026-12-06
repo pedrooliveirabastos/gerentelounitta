@@ -4,6 +4,7 @@ import { useClientes, usePedidos } from "@/lib/queries";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
 import { brl } from "@/lib/format";
+import { matchesSearch } from "@/lib/search";
 import {
   Select,
   SelectContent,
@@ -44,13 +45,7 @@ function ClientesListPage() {
   }, [pedidos]);
 
   const list = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    const filtered = !term
-      ? [...clientes]
-      : clientes.filter((c) =>
-          c.nome.toLowerCase().includes(term) ||
-          (c.telefone ?? "").toLowerCase().includes(term),
-        );
+    const filtered = clientes.filter((c) => matchesSearch(q, c.nome, c.telefone));
 
     if (ordenacao === "mais_pedidos") {
       filtered.sort((a, b) => (stats.get(b.id)?.count ?? 0) - (stats.get(a.id)?.count ?? 0));

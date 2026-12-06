@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { usePedidos } from "@/lib/queries";
 import { brl, formatDate } from "@/lib/format";
 import { Plus, Search, X } from "lucide-react";
+import { matchesSearch } from "@/lib/search";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -60,7 +61,6 @@ function PedidosListPage() {
   }, [pedidos]);
 
   const list = useMemo(() => {
-    const term = q.trim().toLowerCase();
     const hoje = new Date();
     hoje.setHours(0, 0, 0, 0);
 
@@ -99,12 +99,7 @@ function PedidosListPage() {
         }
       }
 
-      if (!term) return true;
-      return (
-        p.nome_cliente.toLowerCase().includes(term) ||
-        p.nome_produto.toLowerCase().includes(term) ||
-        (p.telefone_cliente ?? "").toLowerCase().includes(term)
-      );
+      return matchesSearch(q, p.nome_cliente, p.nome_produto, p.telefone_cliente);
     });
   }, [pedidos, q, statusFilter, pagamentoFilter, periodoFilter, mesFilter]);
 
