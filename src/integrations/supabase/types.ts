@@ -125,6 +125,8 @@ export type Database = {
       }
       pedidos: {
         Row: {
+          etapas: Json | null
+          produto_outro: string | null
           cliente_id: string | null
           complexidade: string | null
           created_at: string
@@ -163,6 +165,8 @@ export type Database = {
           vela_descricao: string | null
         }
         Insert: {
+          etapas?: Json | null
+          produto_outro?: string | null
           cliente_id?: string | null
           complexidade?: string | null
           created_at?: string
@@ -201,6 +205,8 @@ export type Database = {
           vela_descricao?: string | null
         }
         Update: {
+          etapas?: Json | null
+          produto_outro?: string | null
           cliente_id?: string | null
           complexidade?: string | null
           created_at?: string
@@ -247,6 +253,33 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      produtos: {
+        Row: {
+          created_at: string
+          etapas: Json
+          id: string
+          nome: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          etapas?: Json
+          id?: string
+          nome: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          etapas?: Json
+          id?: string
+          nome?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       tarefas_manuais: {
         Row: {

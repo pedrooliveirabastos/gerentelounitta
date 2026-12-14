@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { useClientes, useUpsertCliente, useUpsertPedido, type Pedido } from "@/lib/queries";
+import {
+  useClientes, useProdutos, useUpsertCliente, useUpsertPedido, useUpsertProduto, type Pedido,
+} from "@/lib/queries";
+import { ProdutoOutroFields } from "@/components/ProdutoOutroFields";
+import { acharProduto, lerPassos, mesmosPassos, passosParaForm, validarPassos } from "@/lib/produtos";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -11,6 +15,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { Search, X } from "lucide-react";
 import { matchesSearch } from "@/lib/search";
+import { nomeDoce } from "@/lib/todo";
 import { cn } from "@/lib/utils";
 
 
@@ -36,12 +41,13 @@ const TIPOS_PEDIDO = [
   { value: "doce", label: "Doce" },
   { value: "combo", label: "Combo" },
   { value: "bolo_doces", label: "Bolo + Doces" },
+  { value: "outro", label: "Outro" },
 ];
 const TAMANHOS_BOLO = ["Bentô", "P", "M", "G"];
 const TAMANHOS_COMBO = ["Combo P", "Combo M", "Combo G"];
 const MASSAS = ["Baunilha", "Chocolate"];
 const SABORES_DOCES = [
-  "Brigadeiro tradicional", "Brigadeiro branco", "Brigadeiro de cacau", "Casadinho", "Beijinho",
+  "Brigadeiro chocolate ao leite", "Brigadeiro branco", "Brigadeiro de cacau", "Casadinho", "Beijinho",
   "Oreo", "Paçoca", "Coco queimado", "Pistache", "Ninho com Nutella",
   "Nozes", "Churros", "Bicho de pé", "Cajuzinho",
 ];
@@ -61,8 +67,8 @@ function parseItensDoces(saborDoces: string | null | undefined, quantidade: numb
     const parsed: ItemDoce[] = [];
     for (const part of parts) {
       const m = part.match(/^(\d+)\s*x?\s+(.+)$/i);
-      if (m) parsed.push({ quantidade: m[1], sabor: m[2].trim() });
-      else parsed.push({ quantidade: "", sabor: part });
+      if (m) parsed.push({ quantidade: m[1], sabor: nomeDoce(m[2].trim()) });
+      else parsed.push({ quantidade: "", sabor: nomeDoce(part) });
     }
     if (parsed.length > 0) return parsed;
   }
@@ -123,6 +129,8 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
   const { data: clientes = [] } = useClientes();
   const upsertCliente = useUpsertCliente();
   const upsertPedido = useUpsertPedido();
+  const { data: produtos = [] } = useProdutos();
+  const upsertProduto = useUpsertProduto();
 
   // Cliente
   const [clienteId, setClienteId] = useState<string | null>(initial?.cliente_id ?? null);
@@ -133,8 +141,8 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
 
   // Produto
   const initialTipo = (initial?.tipo_produto ?? "").toLowerCase().replace(/\s*\+\s*/g, "_").replace(/\s+/g, "_");
-  const [tipo, setTipo] = useState<"bolo" | "doce" | "combo" | "bolo_doces" | "">(
-    initialTipo === "bolo" || initialTipo === "doce" || initialTipo === "combo" || initialTipo === "bolo_doces" ? initialTipo : ""
+  const [tipo, setTipo] = useState<"bolo" | "doce" | "combo" | "bolo_doces" | "outro" | "">(
+    initialTipo === "bolo" || initialTipo === "doce" || initialTipo === "combo" || initialTipo === "bolo_doces" || initialTipo === "outro" ? initialTipo : ""
   );
   const [tamanho, setTamanho] = useState(initial?.tamanho ?? "");
   const [quantidade, setQuantidade] = useState(initial?.quantidade != null ? String(initial.quantidade) : "");
@@ -146,6 +154,10 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
       ? parseItensDoces(initial?.sabor_doces, initial?.quantidade)
       : [{ sabor: "", quantidade: "" }]
   );
+
+  // Produto "Outro"
+  const [produtoNome, setProdutoNome] = useState(initial?.produto_outro ?? "");
+  const [passos, setPassos] = useState(() => passosParaForm(initial?.etapas));
 
   // Adicional de vela
   const [vela, setVela] = useState<boolean>(initial?.vela ?? false);
@@ -238,6 +250,13 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
     }
 
 
+    if (tipo === "outro") {
+      if (!produtoNome.trim()) { toast.error("Informe o nome do produto"); return; }
+      if (!(Number(quantidade) > 0)) { toast.error("Informe a quantidade"); return; }
+      const erro = validarPassos(passos);
+      if (erro) { toast.error(erro); return; }
+    }
+
     if (!dataEntrega) {
       toast.error("Informe a data de entrega");
       return;
@@ -263,6 +282,19 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
         });
       }
 
+      // Produto "Outro": cadastra o novo, ou atualiza as etapas se foram alteradas aqui.
+      const produtoExistente = acharProduto(produtos, produtoNome);
+      const nomeOutro = produtoExistente?.nome ?? produtoNome.trim();
+      const passosOutro = lerPassos(passos);
+      if (tipo === "outro") {
+        const alterou = !mesmosPassos(passosOutro, initial?.etapas);
+        // Editar um pedido antigo não recria um produto que foi excluído.
+        const mesmoProduto = !!initial?.produto_outro && !!acharProduto([{ id: "", nome: initial.produto_outro, etapas: [] }], produtoNome);
+        if (alterou || (!produtoExistente && !mesmoProduto)) {
+          await upsertProduto.mutateAsync({ id: produtoExistente?.id, nome: nomeOutro, etapas: passosOutro });
+        }
+      }
+
       // 2) Salva pedido
       const num = (s: string) => {
         const n = Number(String(s).replace(",", "."));
@@ -275,11 +307,17 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
         nome_cliente: clienteNome.trim(),
         telefone_cliente: clienteTelefone.trim() || null,
         tipo_produto: tipo === "bolo_doces" ? "Bolo + Doces" : (tipo ? tipo.charAt(0).toUpperCase() + tipo.slice(1) : null),
-        nome_produto: buildNomeProduto({ tipo, tamanho, quantidade, massa, saborDoces, recheios, itensDoces }),
+        nome_produto: tipo === "outro"
+          ? `${Number(quantidade)}x ${nomeOutro}`
+          : buildNomeProduto({ tipo, tamanho, quantidade, massa, saborDoces, recheios, itensDoces }),
         tamanho: (tipo === "bolo" || tipo === "combo" || tipo === "bolo_doces") ? tamanho || null : null,
         quantidade: (tipo === "doce" || tipo === "bolo_doces")
           ? itensDoces.filter((i) => i.sabor).reduce((sum, i) => sum + (Number(i.quantidade) || 0), 0) || null
-          : null,
+          : tipo === "outro" ? Number(quantidade) : null,
+        // Só enviados quando há o que gravar ou limpar.
+        ...(tipo === "outro"
+          ? { produto_outro: nomeOutro, etapas: passosOutro }
+          : initial?.produto_outro ? { produto_outro: null, etapas: null } : {}),
         massa: (tipo === "bolo" || tipo === "combo" || tipo === "bolo_doces") ? massa || null : null,
         sabor_doces: (tipo === "doce" || tipo === "bolo_doces") ? serializeItensDoces(itensDoces) || null : null,
 
@@ -380,7 +418,8 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
             <Select
               value={tipo}
               onValueChange={(v) => {
-                setTipo(v as "bolo" | "doce" | "combo" | "bolo_doces");
+                setTipo(v as "bolo" | "doce" | "combo" | "bolo_doces" | "outro");
+                setProdutoNome(""); setPassos(passosParaForm(null));
                 setTamanho(""); setQuantidade(""); setMassa(""); setSaborDoces(""); setRecheios([]);
                 setItensDoces([{ sabor: "", quantidade: "" }]);
 
@@ -407,6 +446,18 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
           )}
 
           {/* (doce: itens são renderizados abaixo, em coluna inteira) */}
+
+          {tipo === "outro" && (
+            <ProdutoOutroFields
+              produtos={produtos}
+              nome={produtoNome}
+              onNome={setProdutoNome}
+              quantidade={quantidade}
+              onQuantidade={setQuantidade}
+              passos={passos}
+              onPassos={setPassos}
+            />
+          )}
 
 
           {(tipo === "bolo" || tipo === "combo" || tipo === "bolo_doces") && (

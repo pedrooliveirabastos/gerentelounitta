@@ -29,6 +29,20 @@ export const ETAPA_ORDEM: Etapa[] = [
   "outro",
 ];
 
+export type Origem = {
+  pedido_id: string;
+  cliente: string;
+  quantidade: number;
+  data_entrega: string;
+  /** Chave da marcação: muda quando a data ou a quantidade do pedido muda. */
+  chave: string;
+  pedido_criado_em: string;
+  /** Id usado pelas marcações antigas, com o nome do sabor como estava no pedido. */
+  id_antigo: string;
+};
+
+export type StatusTarefa = { feito: boolean; feito_em: string | null };
+
 export type Tarefa = {
   id: string; // deterministic
   etapa: Etapa;
@@ -38,7 +52,9 @@ export type Tarefa = {
   cliente?: string;
   pedido_id?: string | null;
   /** Para tarefas agregadas (doces) — lista de origens */
-  origens?: Array<{ pedido_id: string; cliente: string; quantidade: number; data_entrega: string }>;
+  origens?: Origem[];
+  /** Chave da marcação das tarefas de bolo: muda quando o conteúdo do pedido muda. */
+  chave?: string;
   /** Se for tarefa manual, traz o id da linha em tarefas_manuais */
   manual_id?: string;
   manual_ordem?: number;
@@ -62,8 +78,7 @@ function normalizaTamanhoBolo(tamanho: string | null | undefined, tipo: string |
   return null;
 }
 
-function receitasPorTamanho(tamanho: "BENTO" | "P" | "M" | "G", tipo: string | null | undefined): number {
-  if (tipo === "combo") return 1;
+function receitasPorTamanho(tamanho: "BENTO" | "P" | "M" | "G"): number {
   if (tamanho === "BENTO") return 0.5;
   if (tamanho === "P") return 1;
   if (tamanho === "M") return 2;
@@ -79,11 +94,11 @@ function addDays(iso: string, days: number): string {
   return `${y}-${m}-${day}`;
 }
 
-function descreveRecheio(recheios: string[] | null | undefined, tamanho: "BENTO" | "P" | "M" | "G", tipo: string): string {
+function descreveRecheio(recheios: string[] | null | undefined, tamanho: "BENTO" | "P" | "M" | "G"): string {
   const lista = recheios ?? [];
   const base = lista.filter((r) => !isAdicional(r));
   const adicionais = lista.filter((r) => isAdicional(r));
-  const totalReceitas = receitasPorTamanho(tamanho, tipo);
+  const totalReceitas = receitasPorTamanho(tamanho);
   const fmtRec = (n: number) => (Number.isInteger(n) ? String(n) : n.toString().replace(".", ","));
   let txt = "";
   if (base.length === 0) {
@@ -100,6 +115,13 @@ function descreveRecheio(recheios: string[] | null | undefined, tamanho: "BENTO"
   return txt;
 }
 
+
+const BRIGADEIRO_AO_LEITE = "Brigadeiro chocolate ao leite";
+
+/** Pedidos antigos foram gravados como "Brigadeiro tradicional". */
+export function nomeDoce(sabor: string): string {
+  return /^brigadeiro tradicional$/i.test(sabor.trim()) ? BRIGADEIRO_AO_LEITE : sabor;
+}
 
 type ItemDoceParsed = { sabor: string; quantidade: number };
 
@@ -121,15 +143,15 @@ function parseSaborDoces(saborDoces: string | null | undefined, quantidade: numb
 }
 
 function docesDoCombo(tamanho: "BENTO" | "P" | "M" | "G" | null): ItemDoceParsed[] {
-  if (tamanho === "P") return [{ sabor: "Brigadeiro chocolate ao leite", quantidade: 30 }];
+  if (tamanho === "P") return [{ sabor: BRIGADEIRO_AO_LEITE, quantidade: 30 }];
   if (tamanho === "M")
     return [
-      { sabor: "Brigadeiro chocolate ao leite", quantidade: 30 },
+      { sabor: BRIGADEIRO_AO_LEITE, quantidade: 30 },
       { sabor: "Beijinho", quantidade: 30 },
     ];
   if (tamanho === "G")
     return [
-      { sabor: "Brigadeiro chocolate ao leite", quantidade: 50 },
+      { sabor: BRIGADEIRO_AO_LEITE, quantidade: 50 },
       { sabor: "Beijinho", quantidade: 50 },
     ];
   return [];
@@ -164,10 +186,13 @@ export function gerarTarefas(pedidos: Pedido[]): Tarefa[] {
     const cliente = p.nome_cliente;
     const massa = p.massa ?? "";
     const dEntrega = p.data_entrega;
+    const recheios = [...(p.recheios ?? [])].sort().join(",");
+    const chave = (etapa: Etapa, ...conteudo: string[]) => `${etapa}:${p.id}|${[dEntrega, tamanho, ...conteudo].join("|")}`;
 
     // Massa — D-3
     tarefas.push({
       id: `massa:${p.id}`,
+      chave: chave("massa", massa),
       etapa: "massa",
       data: addDays(dEntrega, -3),
       titulo: `Massa ${tamanho}${massa ? " " + massa : ""}`,
@@ -178,10 +203,11 @@ export function gerarTarefas(pedidos: Pedido[]): Tarefa[] {
     // Recheio — D-3
     tarefas.push({
       id: `recheio:${p.id}`,
+      chave: chave("recheio", String(receitasPorTamanho(tamanho)), recheios),
       etapa: "recheio",
       data: addDays(dEntrega, -3),
       titulo: `Recheio bolo ${tamanho}`,
-      descricao: descreveRecheio(p.recheios, tamanho, tipo),
+      descricao: descreveRecheio(p.recheios, tamanho),
       cliente,
       pedido_id: p.id,
     });
@@ -189,6 +215,7 @@ export function gerarTarefas(pedidos: Pedido[]): Tarefa[] {
     // Montagem — D-2
     tarefas.push({
       id: `montagem:${p.id}`,
+      chave: chave("montagem", massa, recheios),
       etapa: "montagem",
       data: addDays(dEntrega, -2),
       titulo: `Montar bolo ${tamanho}`,
@@ -199,6 +226,7 @@ export function gerarTarefas(pedidos: Pedido[]): Tarefa[] {
     // Finalização — D-1
     tarefas.push({
       id: `finalizacao:${p.id}`,
+      chave: chave("finalizacao", massa, recheios),
       etapa: "finalizacao",
       data: addDays(dEntrega, -1),
       titulo: `Decorar bolo ${tamanho}`,
@@ -214,7 +242,7 @@ export function gerarTarefas(pedidos: Pedido[]): Tarefa[] {
     data: string;
     sabor: string;
     total: number;
-    origens: Array<{ pedido_id: string; cliente: string; quantidade: number; data_entrega: string }>;
+    origens: Origem[];
   };
   const mapa = new Map<string, Acc>();
 
@@ -236,27 +264,28 @@ export function gerarTarefas(pedidos: Pedido[]): Tarefa[] {
 
     for (const item of itens) {
       if (!item.quantidade) continue;
+      const sabor = nomeDoce(item.sabor);
       for (const [etapa, data] of [
         ["doce_fazer", dataFazer],
         ["doce_enrolar", dataEnrolar],
       ] as const) {
-        const key = `${etapa}|${data}|${item.sabor.toLowerCase()}`;
-        const cur = mapa.get(key);
-        if (cur) {
-          cur.total += item.quantidade;
-          cur.origens.push({ pedido_id: p.id, cliente: p.nome_cliente, quantidade: item.quantidade, data_entrega: dEntrega });
-        } else {
-          mapa.set(key, {
-            etapa,
-            data,
-            sabor: item.sabor,
-            total: item.quantidade,
-            origens: [{ pedido_id: p.id, cliente: p.nome_cliente, quantidade: item.quantidade, data_entrega: dEntrega }],
-          });
+        const key = `${etapa}|${data}|${sabor.toLowerCase()}`;
+        const acc = mapa.get(key) ?? { etapa, data, sabor, total: 0, origens: [] };
+        mapa.set(key, acc);
+        acc.total += item.quantidade;
+        // Uma origem por pedido, mesmo que o sabor apareça duas vezes nele.
+        let origem = acc.origens.find((o) => o.pedido_id === p.id);
+        if (!origem) {
+          origem = { pedido_id: p.id, cliente: p.nome_cliente, quantidade: 0, data_entrega: dEntrega, chave: "", pedido_criado_em: p.created_at, id_antigo: `${etapa}:${data}:${item.sabor.toLowerCase()}` };
+          acc.origens.push(origem);
         }
+        origem.quantidade += item.quantidade;
+        origem.chave = `${etapa}:${p.id}|${[dEntrega, sabor.toLowerCase(), origem.quantidade].join("|")}`;
       }
     }
   }
+
+  tarefas.push(...tarefasDeOutros(ativos));
 
   for (const acc of mapa.values()) {
     const verbo = acc.etapa === "doce_fazer" ? "Fazer" : "Enrolar";
@@ -273,6 +302,81 @@ export function gerarTarefas(pedidos: Pedido[]): Tarefa[] {
   }
 
   return tarefas;
+}
+
+function chaveOutro(p: Pedido, produto: string, passo: string): string {
+  return `outro:${p.id}|${[p.data_entrega, produto.toLowerCase(), passo.toLowerCase(), p.quantidade || 1].join("|")}`;
+}
+
+/** Ao renomear um produto, leva as marcações dos pedidos para as chaves com o nome novo. */
+export function marcacoesRenomeadas<T extends StatusTarefa & { tarefa_id: string }>(
+  pedidos: Pedido[],
+  novoNome: string,
+  status: readonly T[],
+): Array<StatusTarefa & { tarefa_id: string; pedido_id: string }> {
+  const porChave = new Map(status.map((s) => [s.tarefa_id, s]));
+  return pedidos.flatMap((p) =>
+    (p.etapas ?? []).flatMap((passo) => {
+      const antiga = porChave.get(chaveOutro(p, p.produto_outro?.trim() ?? "", passo.nome));
+      if (!antiga) return [];
+      const { feito, feito_em } = antiga;
+      return [{ tarefa_id: chaveOutro(p, novoNome, passo.nome), pedido_id: p.id, feito, feito_em }];
+    }),
+  );
+}
+
+/** Produtos "Outro": as etapas vêm do pedido e são somadas por dia, produto e etapa. */
+function tarefasDeOutros(pedidos: Pedido[]): Tarefa[] {
+  const mapa = new Map<string, Tarefa & { origens: Origem[]; produto: string; passo: string }>();
+  for (const p of pedidos) {
+    const produto = p.produto_outro?.trim();
+    if ((p.tipo_produto ?? "").toLowerCase() !== "outro" || !produto) continue;
+    const quantidade = p.quantidade || 1;
+    for (const passo of p.etapas ?? []) {
+      const data = addDays(p.data_entrega, -passo.dias);
+      const nome = passo.nome.toLowerCase();
+      const id = `outro:${data}:${produto.toLowerCase()}:${nome}`;
+      const tarefa = mapa.get(id) ?? { id, etapa: "outro" as const, data, titulo: "", pedido_id: null, origens: [], produto, passo: passo.nome };
+      mapa.set(id, tarefa);
+      tarefa.origens.push({
+        pedido_id: p.id,
+        cliente: p.nome_cliente,
+        quantidade,
+        data_entrega: p.data_entrega,
+        chave: chaveOutro(p, produto, passo.nome),
+        pedido_criado_em: p.created_at,
+        id_antigo: id,
+      });
+    }
+  }
+  return [...mapa.values()].map(({ produto, passo, ...tarefa }) => {
+    const total = tarefa.origens.reduce((soma, o) => soma + o.quantidade, 0);
+    return { ...tarefa, titulo: `${passo}: ${total} ${produto}` };
+  });
+}
+
+/**
+ * A chave atual vale mais que a antiga (só o id), usada antes de a marcação
+ * considerar o conteúdo. A antiga continua valendo para não reabrir o que já foi feito.
+ */
+export function tarefaFeita(t: Tarefa, status: ReadonlyMap<string, StatusTarefa>): boolean {
+  if (t.origens) return t.origens.every((o) => origemFeita(o, status));
+  const atual = t.chave ? status.get(t.chave) : undefined;
+  return !!(atual ?? status.get(t.id))?.feito;
+}
+
+export function origemFeita(o: Origem, status: ReadonlyMap<string, StatusTarefa>): boolean {
+  const atual = status.get(o.chave);
+  if (atual) return atual.feito;
+  // A marcação antiga era do sabor no dia: não cobre pedidos criados depois dela.
+  const antiga = status.get(o.id_antigo);
+  return !!antiga?.feito && !!antiga.feito_em && Date.parse(o.pedido_criado_em) <= Date.parse(antiga.feito_em);
+}
+
+/** Linhas a gravar ao marcar ou desmarcar uma tarefa automática. */
+export function chavesDaTarefa(t: Tarefa): Array<{ tarefa_id: string; pedido_id: string | null }> {
+  if (t.origens) return t.origens.map((o) => ({ tarefa_id: o.chave, pedido_id: o.pedido_id }));
+  return [{ tarefa_id: t.chave ?? t.id, pedido_id: t.pedido_id ?? null }];
 }
 
 export function todayISO(): string {
