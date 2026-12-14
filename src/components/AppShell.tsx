@@ -96,14 +96,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-background flex">
       {/* Sidebar */}
-      <aside className="hidden md:flex w-64 shrink-0 flex-col border-r border-border bg-sidebar">
+      <aside className="hidden md:flex sticky top-0 h-screen self-start w-64 shrink-0 flex-col border-r border-border bg-sidebar">
         <div className="px-6 py-8">
           <p className="label-mono">Patisserie</p>
           <h1 className="font-display text-3xl tracking-tight mt-1">Lounitta</h1>
           <div className="mt-2 h-px w-12 bg-accent" />
         </div>
 
-        <nav className="flex-1 px-3 space-y-0.5" aria-label="Navegação principal">
+        <nav className="flex-1 min-h-0 overflow-y-auto px-3 space-y-0.5" aria-label="Navegação principal">
           {nav.map(({ to, label, icon: Icon }) => {
             const active = isActive(to);
             const showBadge = to === "/todo" && todoBadge > 0;

@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      catalogo: {
+        Row: {
+          dados: Json
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          dados: Json
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          dados?: Json
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       clientes: {
         Row: {
           created_at: string
@@ -125,6 +143,7 @@ export type Database = {
       }
       pedidos: {
         Row: {
+          regras: Json | null
           etapas: Json | null
           produto_outro: string | null
           cliente_id: string | null
@@ -165,6 +184,7 @@ export type Database = {
           vela_descricao: string | null
         }
         Insert: {
+          regras?: Json | null
           etapas?: Json | null
           produto_outro?: string | null
           cliente_id?: string | null
@@ -205,6 +225,7 @@ export type Database = {
           vela_descricao?: string | null
         }
         Update: {
+          regras?: Json | null
           etapas?: Json | null
           produto_outro?: string | null
           cliente_id?: string | null

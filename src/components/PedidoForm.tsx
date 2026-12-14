@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
-  useClientes, useProdutos, useUpsertCliente, useUpsertPedido, useUpsertProduto, type Pedido,
+  useCatalogo, useClientes, useProdutos, useUpsertCliente, useUpsertPedido, useUpsertProduto, type Pedido,
 } from "@/lib/queries";
 import { ProdutoOutroFields } from "@/components/ProdutoOutroFields";
 import { acharProduto, lerPassos, mesmosPassos, passosParaForm, validarPassos } from "@/lib/produtos";
@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { Search, X } from "lucide-react";
 import { matchesSearch } from "@/lib/search";
 import { nomeDoce } from "@/lib/todo";
+import { CATALOGO_PADRAO, manterPrazos, montarRegras } from "@/lib/catalogo";
 import { cn } from "@/lib/utils";
 
 
@@ -43,27 +44,15 @@ const TIPOS_PEDIDO = [
   { value: "bolo_doces", label: "Bolo + Doces" },
   { value: "outro", label: "Outro" },
 ];
-const TAMANHOS_BOLO = ["Bentô", "P", "M", "G"];
-const TAMANHOS_COMBO = ["Combo P", "Combo M", "Combo G"];
-const MASSAS = ["Baunilha", "Chocolate"];
-const SABORES_DOCES = [
-  "Brigadeiro chocolate ao leite", "Brigadeiro branco", "Brigadeiro de cacau", "Casadinho", "Beijinho",
-  "Oreo", "Paçoca", "Coco queimado", "Pistache", "Ninho com Nutella",
-  "Nozes", "Churros", "Bicho de pé", "Cajuzinho",
-];
-const RECHEIOS = [
-  "Chocolate ao leite", "Chocolate branco", "Geleia de frutas vermelhas",
-  "Geleia de morango", "Coco", "Doce de leite", "Brigadeiro de cacau", "Oreo", "Pistache",
-  "Nozes", "Ninho", "Nutella", "Quatro leites", "Coco queimado",
-  "Caramelo salgado", "Kinder Bueno", "Suflair",
-];
+/** Mantém nas opções o que o pedido já usa, mesmo que tenha saído do cadastro. */
+const comAtuais = (opcoes: string[], ...atuais: string[]) => [...new Set([...opcoes, ...atuais.filter(Boolean)])];
 
 type ItemDoce = { sabor: string; quantidade: string };
 
 function parseItensDoces(saborDoces: string | null | undefined, quantidade: number | null | undefined): ItemDoce[] {
   const s = (saborDoces ?? "").trim();
   if (s) {
-    const parts = s.split(/\s*[,+]\s*|\s+e\s+/i).map((p) => p.trim()).filter(Boolean);
+    const parts = s.split(/\s*[,+]\s*|\s+e\s+(?=\d)/i).map((p) => p.trim()).filter(Boolean);
     const parsed: ItemDoce[] = [];
     for (const part of parts) {
       const m = part.match(/^(\d+)\s*x?\s+(.+)$/i);
@@ -131,6 +120,8 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
   const upsertPedido = useUpsertPedido();
   const { data: produtos = [] } = useProdutos();
   const upsertProduto = useUpsertProduto();
+  const { data: catalogoSalvo, isError: catalogoFalhou } = useCatalogo();
+  const catalogo = catalogoSalvo ?? CATALOGO_PADRAO;
 
   // Cliente
   const [clienteId, setClienteId] = useState<string | null>(initial?.cliente_id ?? null);
@@ -262,6 +253,30 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
       return;
     }
 
+    // As regras só são refeitas quando o produto muda; senão o pedido mantém as suas.
+    const lista = (r: string[] | null | undefined) => [...(r ?? [])].sort().join("|");
+    const docesMudaram = () =>
+      serializeItensDoces(itensDoces) !==
+      serializeItensDoces(parseItensDoces(initial?.sabor_doces, initial?.quantidade));
+    const produtoMudou =
+      !initial ||
+      tipo !== initialTipo ||
+      tamanho !== (initial.tamanho ?? "") ||
+      massa !== (initial.massa ?? "") ||
+      lista(recheios) !== lista(initial.recheios) ||
+      ((tipo === "doce" || tipo === "bolo_doces") && docesMudaram());
+    if (produtoMudou && tipo !== "outro" && !catalogoSalvo) {
+      toast.error(catalogoFalhou ? "Não foi possível carregar o cadastro de produtos" : "Aguarde o cadastro carregar");
+      return;
+    }
+
+    const montadas = montarRegras(
+      catalogo,
+      { tipo, tamanho, recheios },
+      tipo === initialTipo && tamanho === initial?.tamanho ? initial.regras : null,
+    );
+    const regras = initial && tipo === initialTipo ? manterPrazos(montadas, initial.regras) : montadas;
+
     setSubmitting(true);
     try {
       // 1) Garante cliente
@@ -318,6 +333,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
         ...(tipo === "outro"
           ? { produto_outro: nomeOutro, etapas: passosOutro }
           : initial?.produto_outro ? { produto_outro: null, etapas: null } : {}),
+        ...(produtoMudou ? { regras } : {}),
         massa: (tipo === "bolo" || tipo === "combo" || tipo === "bolo_doces") ? massa || null : null,
         sabor_doces: (tipo === "doce" || tipo === "bolo_doces") ? serializeItensDoces(itensDoces) || null : null,
 
@@ -437,7 +453,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
               <Select value={tamanho} onValueChange={setTamanho}>
                 <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="—" /></SelectTrigger>
                 <SelectContent>
-                  {(tipo === "combo" ? TAMANHOS_COMBO : TAMANHOS_BOLO).map((t) => (
+                  {comAtuais((tipo === "combo" ? catalogo.combos : catalogo.tamanhos).map((t) => t.nome), tamanho).map((t) => (
                     <SelectItem key={t} value={t}>{t}</SelectItem>
                   ))}
                 </SelectContent>
@@ -465,7 +481,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
               <Select value={massa} onValueChange={setMassa}>
                 <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="—" /></SelectTrigger>
                 <SelectContent>
-                  {MASSAS.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                  {comAtuais(catalogo.massas, massa).map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}
                 </SelectContent>
               </Select>
             </Field>
@@ -489,7 +505,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
                             setItensDoces((prev) => {
                               const next = prev.map((it, i) => i === idx ? { ...it, quantidade: v } : it);
                               const last = next[next.length - 1];
-                              if (idx === next.length - 1 && last.sabor && Number(last.quantidade) > 0 && next.length < SABORES_DOCES.length) {
+                              if (idx === next.length - 1 && last.sabor && Number(last.quantidade) > 0 && next.length < catalogo.sabores.length) {
                                 next.push({ sabor: "", quantidade: "" });
                               }
                               return next;
@@ -504,7 +520,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
                             onValueChange={(v) => setItensDoces((prev) => {
                               const next = prev.map((it, i) => i === idx ? { ...it, sabor: v } : it);
                               const last = next[next.length - 1];
-                              if (idx === next.length - 1 && last.sabor && Number(last.quantidade) > 0 && next.length < SABORES_DOCES.length) {
+                              if (idx === next.length - 1 && last.sabor && Number(last.quantidade) > 0 && next.length < catalogo.sabores.length) {
                                 next.push({ sabor: "", quantidade: "" });
                               }
                               return next;
@@ -513,7 +529,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
 
                             <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="Sabor" /></SelectTrigger>
                             <SelectContent>
-                              {SABORES_DOCES.filter((s) => !saboresUsados.includes(s)).map((s) => (
+                              {comAtuais(catalogo.sabores, item.sabor).filter((s) => !saboresUsados.includes(s)).map((s) => (
                                 <SelectItem key={s} value={s}>{s}</SelectItem>
                               ))}
                             </SelectContent>
@@ -538,7 +554,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
                     type="button"
                     variant="outline"
                     onClick={() => setItensDoces((prev) => [...prev, { sabor: "", quantidade: "" }])}
-                    disabled={itensDoces.length >= SABORES_DOCES.length}
+                    disabled={itensDoces.length >= catalogo.sabores.length}
                     className="font-mono uppercase tracking-[0.18em] text-xs"
                   >
                     + Adicionar sabor
@@ -561,7 +577,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
             <div className="sm:col-span-2">
               <Field label={`Recheio ${tipo === "bolo" ? "" : "do bolo "}(máx. 2 — 1 = inteiro · 2 = metade/metade)`} required>
                 <div className="surface-card p-3 grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {RECHEIOS.map((r) => {
+                  {comAtuais(catalogo.recheios.map((x) => x.nome), ...recheios).map((r) => {
                     const checked = recheios.includes(r);
                     const disabled = !checked && recheios.length >= 2;
                     return (
@@ -613,7 +629,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
                             setItensDoces((prev) => {
                               const next = prev.map((it, i) => i === idx ? { ...it, quantidade: v } : it);
                               const last = next[next.length - 1];
-                              if (idx === next.length - 1 && last.sabor && Number(last.quantidade) > 0 && next.length < SABORES_DOCES.length) {
+                              if (idx === next.length - 1 && last.sabor && Number(last.quantidade) > 0 && next.length < catalogo.sabores.length) {
                                 next.push({ sabor: "", quantidade: "" });
                               }
                               return next;
@@ -628,7 +644,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
                             onValueChange={(v) => setItensDoces((prev) => {
                               const next = prev.map((it, i) => i === idx ? { ...it, sabor: v } : it);
                               const last = next[next.length - 1];
-                              if (idx === next.length - 1 && last.sabor && Number(last.quantidade) > 0 && next.length < SABORES_DOCES.length) {
+                              if (idx === next.length - 1 && last.sabor && Number(last.quantidade) > 0 && next.length < catalogo.sabores.length) {
                                 next.push({ sabor: "", quantidade: "" });
                               }
                               return next;
@@ -636,7 +652,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
                           >
                             <SelectTrigger className="bg-card font-serif text-base h-11"><SelectValue placeholder="Sabor" /></SelectTrigger>
                             <SelectContent>
-                              {SABORES_DOCES.filter((s) => !saboresUsados.includes(s)).map((s) => (
+                              {comAtuais(catalogo.sabores, item.sabor).filter((s) => !saboresUsados.includes(s)).map((s) => (
                                 <SelectItem key={s} value={s}>{s}</SelectItem>
                               ))}
                             </SelectContent>
@@ -661,7 +677,7 @@ export function PedidoForm({ initial, onSaved, onCancel }: Props) {
                     type="button"
                     variant="outline"
                     onClick={() => setItensDoces((prev) => [...prev, { sabor: "", quantidade: "" }])}
-                    disabled={itensDoces.length >= SABORES_DOCES.length}
+                    disabled={itensDoces.length >= catalogo.sabores.length}
                     className="font-mono uppercase tracking-[0.18em] text-xs"
                   >
                     + Adicionar sabor
