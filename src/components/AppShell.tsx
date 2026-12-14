@@ -1,11 +1,11 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, Package, Calendar, Users, Wallet, LogOut, User, CheckSquare, Truck, Menu } from "lucide-react";
+import { LayoutDashboard, Package, Calendar, Users, Wallet, LogOut, User, CheckSquare, Truck, Menu, Cookie } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { usePedidos } from "@/lib/queries";
 import { supabase } from "@/integrations/supabase/client";
-import { gerarTarefas, diffDias } from "@/lib/todo";
+import { gerarTarefas, diffDias, tarefaFeita, type StatusTarefa } from "@/lib/todo";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   Sheet,
@@ -23,6 +23,7 @@ const nav = [
   { to: "/entregas", label: "Entregas", icon: Truck },
   { to: "/todo", label: "To Do", icon: CheckSquare },
   { to: "/clientes", label: "Clientes", icon: Users },
+  { to: "/produtos", label: "Produtos", icon: Cookie },
   { to: "/financas", label: "Finanças", icon: Wallet },
 ] as const;
 
@@ -34,11 +35,11 @@ function useTodoBadge() {
     enabled: !!user,
     queryFn: async () => {
       const pageSize = 1000;
-      const todas: { tarefa_id: string; feito: boolean }[] = [];
+      const todas: ({ tarefa_id: string } & StatusTarefa)[] = [];
       for (let from = 0; ; from += pageSize) {
         const { data, error } = await supabase
           .from("pedido_tarefas_status")
-          .select("tarefa_id, feito")
+          .select("tarefa_id, feito, feito_em")
           .order("created_at", { ascending: true })
           .range(from, from + pageSize - 1);
         if (error) throw error;
@@ -61,10 +62,10 @@ function useTodoBadge() {
     },
   });
   const tarefas = gerarTarefas(pedidos);
-  const feitos = new Set(status.filter((s: any) => s.feito).map((s: any) => s.tarefa_id));
+  const statusMap = new Map(status.map((s) => [s.tarefa_id, s]));
   const autoCount = tarefas.filter((t) => {
     const d = diffDias(t.data);
-    return (d < 0 || d === 0) && !feitos.has(t.id);
+    return (d < 0 || d === 0) && !tarefaFeita(t, statusMap);
   }).length;
   const manCount = (manuais as any[]).filter((m) => {
     const d = diffDias(m.data);

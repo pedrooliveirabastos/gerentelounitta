@@ -17,6 +17,7 @@ import { Route as AppDashboardRouteImport } from './routes/_app.dashboard'
 import { Route as AppEntregasRouteImport } from './routes/_app.entregas'
 import { Route as AppFinancasRouteImport } from './routes/_app.financas'
 import { Route as AppPerfilRouteImport } from './routes/_app.perfil'
+import { Route as AppProdutosRouteImport } from './routes/_app.produtos'
 import { Route as AppTodoRouteImport } from './routes/_app.todo'
 import { Route as AppClientesIndexRouteImport } from './routes/_app.clientes.index'
 import { Route as AppClientesIdRouteImport } from './routes/_app.clientes.$id'
@@ -62,6 +63,11 @@ const AppPerfilRoute = AppPerfilRouteImport.update({
   path: '/perfil',
   getParentRoute: () => AppRoute,
 } as any)
+const AppProdutosRoute = AppProdutosRouteImport.update({
+  id: '/produtos',
+  path: '/produtos',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppTodoRoute = AppTodoRouteImport.update({
   id: '/todo',
   path: '/todo',
@@ -96,6 +102,7 @@ export interface FileRoutesByFullPath {
   '/entregas': typeof AppEntregasRoute
   '/financas': typeof AppFinancasRoute
   '/perfil': typeof AppPerfilRoute
+  '/produtos': typeof AppProdutosRoute
   '/todo': typeof AppTodoRoute
   '/clientes/$id': typeof AppClientesIdRoute
   '/pedidos/novo': typeof AppPedidosNovoRoute
@@ -110,6 +117,7 @@ export interface FileRoutesByTo {
   '/entregas': typeof AppEntregasRoute
   '/financas': typeof AppFinancasRoute
   '/perfil': typeof AppPerfilRoute
+  '/produtos': typeof AppProdutosRoute
   '/todo': typeof AppTodoRoute
   '/clientes/$id': typeof AppClientesIdRoute
   '/pedidos/novo': typeof AppPedidosNovoRoute
@@ -126,6 +134,7 @@ export interface FileRoutesById {
   '/_app/entregas': typeof AppEntregasRoute
   '/_app/financas': typeof AppFinancasRoute
   '/_app/perfil': typeof AppPerfilRoute
+  '/_app/produtos': typeof AppProdutosRoute
   '/_app/todo': typeof AppTodoRoute
   '/_app/clientes/$id': typeof AppClientesIdRoute
   '/_app/pedidos/novo': typeof AppPedidosNovoRoute
@@ -142,6 +151,7 @@ export interface FileRouteTypes {
     | '/entregas'
     | '/financas'
     | '/perfil'
+    | '/produtos'
     | '/todo'
     | '/clientes/$id'
     | '/pedidos/novo'
@@ -156,6 +166,7 @@ export interface FileRouteTypes {
     | '/entregas'
     | '/financas'
     | '/perfil'
+    | '/produtos'
     | '/todo'
     | '/clientes/$id'
     | '/pedidos/novo'
@@ -171,6 +182,7 @@ export interface FileRouteTypes {
     | '/_app/entregas'
     | '/_app/financas'
     | '/_app/perfil'
+    | '/_app/produtos'
     | '/_app/todo'
     | '/_app/clientes/$id'
     | '/_app/pedidos/novo'
@@ -242,6 +254,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPerfilRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/produtos': {
+      id: '/_app/produtos'
+      path: '/produtos'
+      fullPath: '/produtos'
+      preLoaderRoute: typeof AppProdutosRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/todo': {
       id: '/_app/todo'
       path: '/todo'
@@ -286,6 +305,7 @@ interface AppRouteChildren {
   AppEntregasRoute: typeof AppEntregasRoute
   AppFinancasRoute: typeof AppFinancasRoute
   AppPerfilRoute: typeof AppPerfilRoute
+  AppProdutosRoute: typeof AppProdutosRoute
   AppTodoRoute: typeof AppTodoRoute
   AppClientesIdRoute: typeof AppClientesIdRoute
   AppPedidosNovoRoute: typeof AppPedidosNovoRoute
@@ -299,6 +319,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppEntregasRoute: AppEntregasRoute,
   AppFinancasRoute: AppFinancasRoute,
   AppPerfilRoute: AppPerfilRoute,
+  AppProdutosRoute: AppProdutosRoute,
   AppTodoRoute: AppTodoRoute,
   AppClientesIdRoute: AppClientesIdRoute,
   AppPedidosNovoRoute: AppPedidosNovoRoute,

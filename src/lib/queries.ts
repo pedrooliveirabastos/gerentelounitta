@@ -1,6 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./auth-context";
+import { acharProduto } from "./produtos";
+import { marcacoesRenomeadas } from "./todo";
 
 export interface Cliente {
   id: string;
@@ -9,6 +11,15 @@ export interface Cliente {
   observacoes: string | null;
   created_at: string;
   updated_at: string;
+}
+
+/** Etapa de produção de um produto "Outro": aparece no To Do `dias` antes da entrega. */
+export type PassoProducao = { nome: string; dias: number };
+
+export interface Produto {
+  id: string;
+  nome: string;
+  etapas: PassoProducao[];
 }
 
 export interface Pedido {
@@ -46,6 +57,8 @@ export interface Pedido {
   vela: boolean;
   vela_descricao: string | null;
   observacoes_adicionais: string | null;
+  produto_outro: string | null;
+  etapas: PassoProducao[] | null;
   created_at: string;
   updated_at: string;
 
@@ -80,12 +93,22 @@ export function useClientes() {
     queryKey: ["clientes", user?.id],
     enabled: !!user,
     queryFn: async (): Promise<Cliente[]> => {
-      const { data, error } = await supabase
-        .from("clientes")
-        .select("*")
-        .order("nome", { ascending: true });
-      if (error) throw error;
-      return (data ?? []) as Cliente[];
+      // O backend limita cada resposta a 1000 linhas: buscamos em páginas.
+      const pageSize = 1000;
+      const todos: Cliente[] = [];
+      for (let from = 0; ; from += pageSize) {
+        const { data, error } = await supabase
+          .from("clientes")
+          .select("*")
+          .order("nome", { ascending: true })
+          // Desempate estável entre homônimos, para nenhum pular ou repetir entre páginas.
+          .order("id")
+          .range(from, from + pageSize - 1);
+        if (error) throw error;
+        todos.push(...((data ?? []) as Cliente[]));
+        if (!data || data.length < pageSize) break;
+      }
+      return todos;
     },
   });
 }
@@ -141,6 +164,104 @@ export function useDeleteCliente() {
   });
 }
 
+// ============ PRODUTOS ("Outro") ============
+
+export function useProdutos() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["produtos", user?.id],
+    enabled: !!user,
+    queryFn: async (): Promise<Produto[]> => {
+      const { data, error } = await supabase.from("produtos").select("id, nome, etapas").order("nome");
+      if (error) throw error;
+      return (data ?? []) as unknown as Produto[];
+    },
+  });
+}
+
+export function useUpsertProduto() {
+  const qc = useQueryClient();
+  const { user } = useAuth();
+  return useMutation({
+    mutationFn: async (input: { id?: string; nome: string; etapas: PassoProducao[] }) => {
+      if (!user) throw new Error("Não autenticado");
+      const payload = { nome: input.nome, etapas: input.etapas, user_id: user.id };
+      const { error } = input.id
+        ? await supabase.from("produtos").update(payload).eq("id", input.id)
+        : await supabase.from("produtos").insert(payload);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["produtos"] }),
+  });
+}
+
+export function useExcluirProduto() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("produtos").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["produtos"] }),
+  });
+}
+
+/** Salva o produto e, se o nome mudou, renomeia os pedidos ainda não entregues. */
+export function useEditarProduto() {
+  const qc = useQueryClient();
+  const { user } = useAuth();
+  return useMutation({
+    mutationFn: async ({ anterior, nome, etapas }: { anterior: Produto; nome: string; etapas: PassoProducao[] }) => {
+      if (!user) throw new Error("Não autenticado");
+
+      if (nome !== anterior.nome) {
+        const { data, error } = await supabase
+          .from("pedidos")
+          .select("*")
+          .eq("tipo_produto", "Outro")
+          .not("status", "in", "(entregue,cancelado)");
+        if (error) throw error;
+        const pedidos = ((data ?? []) as unknown as Pedido[]).filter((p) =>
+          acharProduto([anterior], p.produto_outro ?? ""),
+        );
+
+        // As marcações vão primeiro: se algo falhar depois, salvar de novo completa o resto.
+        for (let i = 0; i < pedidos.length; i += 50) {
+          const lote = pedidos.slice(i, i + 50);
+          const { data: status, error: erroStatus } = await supabase
+            .from("pedido_tarefas_status")
+            .select("tarefa_id, feito, feito_em")
+            .in("pedido_id", lote.map((p) => p.id));
+          if (erroStatus) throw erroStatus;
+          const novas = marcacoesRenomeadas(lote, nome, status ?? []);
+          if (novas.length === 0) continue;
+          const { error: erroMarcas } = await supabase.from("pedido_tarefas_status").upsert(
+            novas.map((m) => ({ ...m, user_id: user.id })),
+            { onConflict: "user_id,tarefa_id" },
+          );
+          if (erroMarcas) throw erroMarcas;
+        }
+
+        for (const p of pedidos) {
+          const { error: erroPedido } = await supabase
+            .from("pedidos")
+            .update({ produto_outro: nome, nome_produto: `${p.quantidade || 1}x ${nome}` })
+            .eq("id", p.id);
+          if (erroPedido) throw erroPedido;
+        }
+      }
+
+      const { error } = await supabase.from("produtos").update({ nome, etapas }).eq("id", anterior.id);
+      if (error) throw error;
+    },
+    onSettled: () => {
+      for (const key of ["produtos", "pedidos", "pedido", "pedidos-cliente", "pedido_tarefas_status"]) {
+        qc.invalidateQueries({ queryKey: [key] });
+      }
+    },
+  });
+}
+
 // ============ PEDIDOS ============
 
 export function usePedidos() {
@@ -149,13 +270,23 @@ export function usePedidos() {
     queryKey: ["pedidos", user?.id],
     enabled: !!user,
     queryFn: async (): Promise<Pedido[]> => {
-      const { data, error } = await supabase
-        .from("pedidos")
-        .select("*")
-        .order("data_entrega", { ascending: true })
-        .order("hora_entrega", { ascending: true, nullsFirst: true });
-      if (error) throw error;
-      return (data ?? []) as Pedido[];
+      // O backend limita cada resposta a 1000 linhas: buscamos em páginas.
+      const pageSize = 1000;
+      const todos: Pedido[] = [];
+      for (let from = 0; ; from += pageSize) {
+        const { data, error } = await supabase
+          .from("pedidos")
+          .select("*")
+          .order("data_entrega", { ascending: true })
+          .order("hora_entrega", { ascending: true, nullsFirst: true })
+          // Desempate estável, para nenhum pedido pular ou repetir entre páginas.
+          .order("id")
+          .range(from, from + pageSize - 1);
+        if (error) throw error;
+        todos.push(...((data ?? []) as unknown as Pedido[]));
+        if (!data || data.length < pageSize) break;
+      }
+      return todos;
     },
   });
 }
@@ -173,7 +304,7 @@ export function usePedido(id: string | undefined) {
         .eq("id", id)
         .maybeSingle();
       if (error) throw error;
-      return data as Pedido | null;
+      return data as unknown as Pedido | null;
     },
   });
 }
@@ -191,7 +322,7 @@ export function usePedidosPorCliente(clienteId: string | undefined) {
         .eq("cliente_id", clienteId)
         .order("data_entrega", { ascending: false });
       if (error) throw error;
-      return (data ?? []) as Pedido[];
+      return (data ?? []) as unknown as Pedido[];
     },
   });
 }
@@ -207,7 +338,7 @@ export function useUpsertPedido() {
         ? await supabase.from("pedidos").update(payload).eq("id", input.id).select().single()
         : await supabase.from("pedidos").insert(payload).select().single();
       if (error) throw error;
-      return data as Pedido;
+      return data as unknown as Pedido;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["pedidos"] });

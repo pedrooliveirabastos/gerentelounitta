@@ -11,6 +11,9 @@ import {
   todayISO,
   diffDias,
   labelDia,
+  tarefaFeita,
+  origemFeita,
+  chavesDaTarefa,
   type Etapa,
   type Tarefa,
 } from "@/lib/todo";
@@ -140,41 +143,30 @@ function useToggleStatus() {
   const { user } = useAuth();
   return useMutation({
     mutationFn: async ({
-      tarefa_id,
-      pedido_id,
+      chaves,
       feito,
     }: {
-      tarefa_id: string;
-      pedido_id?: string | null;
+      chaves: ReturnType<typeof chavesDaTarefa>;
       feito: boolean;
     }) => {
       if (!user) throw new Error("Não autenticado");
+      const feito_em = feito ? new Date().toISOString() : null;
       const { error } = await supabase.from("pedido_tarefas_status").upsert(
-        {
-          user_id: user.id,
-          tarefa_id,
-          pedido_id: pedido_id ?? null,
-          feito,
-          feito_em: feito ? new Date().toISOString() : null,
-        },
+        chaves.map((c) => ({ user_id: user.id, ...c, feito, feito_em })),
         { onConflict: "user_id,tarefa_id" },
       );
       if (error) throw error;
     },
-    onMutate: async ({ tarefa_id, feito }) => {
+    onMutate: async ({ chaves, feito }) => {
       const queryKey = ["pedido_tarefas_status", "completo", user?.id] as const;
       await qc.cancelQueries({ queryKey });
       const anterior = qc.getQueryData<StatusRow[]>(queryKey) ?? [];
-      const existente = anterior.find((item) => item.tarefa_id === tarefa_id);
-      const otimista: StatusRow = {
-        id: existente?.id ?? `optimistic:${tarefa_id}`,
-        tarefa_id,
-        feito,
-        feito_em: feito ? new Date().toISOString() : null,
-      };
-      qc.setQueryData<StatusRow[]>(queryKey, existente
-        ? anterior.map((item) => item.tarefa_id === tarefa_id ? otimista : item)
-        : [...anterior, otimista]);
+      const feito_em = feito ? new Date().toISOString() : null;
+      const novas = new Map(chaves.map((c) => [c.tarefa_id, { id: `optimistic:${c.tarefa_id}`, tarefa_id: c.tarefa_id, feito, feito_em }]));
+      qc.setQueryData<StatusRow[]>(queryKey, [
+        ...anterior.filter((item) => !novas.has(item.tarefa_id)),
+        ...novas.values(),
+      ]);
       return { queryKey, anterior };
     },
     onError: (error, _variables, context) => {
@@ -292,7 +284,7 @@ function TodoPage() {
 
   function isFeita(t: Tarefa) {
     if (t.manual_id) return !!manualMap.get(t.manual_id)?.feito;
-    return !!statusMap.get(t.id)?.feito;
+    return tarefaFeita(t, statusMap);
   }
 
   // Filtro
@@ -479,6 +471,7 @@ function TodoPage() {
                           key={t.id}
                           tarefa={t}
                           feito={isFeita(t)}
+                          status={statusMap}
                           atrasado={diffDias(t.data) < 0}
                         />
                       ))}
@@ -498,8 +491,10 @@ function TarefaItem({
   tarefa,
   feito,
   atrasado,
+  status,
 }: {
   tarefa: Tarefa;
+  status: Map<string, StatusRow>;
   feito: boolean;
   atrasado: boolean;
 }) {
@@ -512,11 +507,15 @@ function TarefaItem({
     if (tarefa.manual_id) {
       toggleManual.mutate({ id: tarefa.manual_id, feito: next });
     } else {
-      toggleStatus.mutate({ tarefa_id: tarefa.id, pedido_id: tarefa.pedido_id, feito: next });
+      toggleStatus.mutate({ chaves: chavesDaTarefa(tarefa), feito: next });
     }
   };
 
   const podeExpandir = !!tarefa.origens && tarefa.origens.length > 0;
+  const jaFeitos = (tarefa.origens ?? [])
+    .filter((o) => origemFeita(o, status))
+    .reduce((soma, o) => soma + o.quantidade, 0);
+  const faltam = (tarefa.origens ?? []).reduce((soma, o) => soma + o.quantidade, 0) - jaFeitos;
 
   return (
     <li
@@ -545,6 +544,11 @@ function TarefaItem({
           {tarefa.descricao && (
             <p className="text-sm text-muted-foreground font-serif">{tarefa.descricao}</p>
           )}
+          {jaFeitos > 0 && faltam > 0 && (
+            <p className="text-sm font-serif text-foreground">
+              Já feitos: {jaFeitos} · faltam {faltam}
+            </p>
+          )}
           {tarefa.cliente && (
             <p className="text-xs text-muted-foreground mt-0.5">{tarefa.cliente}</p>
           )}
@@ -560,6 +564,7 @@ function TarefaItem({
                 {tarefa.origens!.map((o, i) => (
                   <p key={i} className="text-xs text-muted-foreground">
                     {o.cliente}: {o.quantidade} · entrega {formatBR(o.data_entrega)}
+                    {origemFeita(o, status) && " · feito"}
                   </p>
                 ))}
               </CollapsibleContent>
