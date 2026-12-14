@@ -17,9 +17,17 @@ export function EtapasFields({ passos, onPassos }: Props) {
 
   return (
     <div className="space-y-2">
-      <Label className="label-mono">
-        Etapas do To Do · dias antes da entrega<span className="text-destructive ml-1">*</span>
+      <Label className="label-mono block">
+        Etapas do To Do<span className="text-destructive ml-1">*</span>
       </Label>
+      <div className="flex gap-2 items-end">
+        <span className="label-mono text-[0.6rem] flex-1">Nome da etapa</span>
+        <div className="w-24 sm:w-32 shrink-0">
+          <span className="label-mono text-[0.6rem] block leading-snug">Dias antes da entrega</span>
+          <span className="font-serif text-sm text-muted-foreground italic">0 = no dia</span>
+        </div>
+        {passos.length > 1 && <span className="w-11 shrink-0" />}
+      </div>
       {passos.map((passo, idx) => (
         <div key={idx} className="flex gap-2 items-center">
           <Input
@@ -27,15 +35,15 @@ export function EtapasFields({ passos, onPassos }: Props) {
             onChange={(e) => alterar(idx, { nome: e.target.value })}
             placeholder="Ex.: Fazer massa"
             aria-label="Nome da etapa"
-            className="bg-card font-serif text-base h-11 flex-1"
+            className="bg-card font-serif text-base h-11 flex-1 min-w-0"
           />
           <Input
             inputMode="numeric"
             value={passo.dias}
             onChange={(e) => alterar(idx, { dias: soDigitos(e.target.value).slice(0, 2) })}
-            placeholder="Dias"
+            placeholder="Ex.: 2"
             aria-label="Dias antes da entrega"
-            className="bg-card font-mono text-base h-11 w-20"
+            className="bg-card font-mono text-base h-11 w-24 sm:w-32 shrink-0"
           />
           {passos.length > 1 && (
             <Button
@@ -59,7 +67,6 @@ export function EtapasFields({ passos, onPassos }: Props) {
       >
         + Adicionar etapa
       </Button>
-      <p className="font-serif text-sm text-muted-foreground italic">0 = no dia da entrega</p>
     </div>
   );
 }

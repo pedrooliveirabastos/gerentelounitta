@@ -2,7 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { Pencil, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { CatalogoEditor } from "@/components/CatalogoEditor";
 import { EtapasFields } from "@/components/EtapasFields";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -55,9 +57,19 @@ function ProdutosPage() {
         <p className="label-mono">Cadastro</p>
         <h1 className="font-display text-4xl md:text-5xl mt-2">Produtos</h1>
         <p className="mt-3 font-serif text-lg text-muted-foreground italic">
-          Itens de pedidos do tipo "Outro".
+          O que aparece nos pedidos e vai para o To Do.
         </p>
       </header>
+
+      <Tabs defaultValue="fixos" className="space-y-6">
+        <TabsList className="grid w-full grid-cols-2 sm:inline-flex sm:w-auto">
+          <TabsTrigger value="fixos">Bolo, doce e combo</TabsTrigger>
+          <TabsTrigger value="outros">Outros produtos</TabsTrigger>
+        </TabsList>
+        <TabsContent value="fixos">
+          <CatalogoEditor />
+        </TabsContent>
+        <TabsContent value="outros" className="space-y-6">
 
       <div className="relative">
         <Search
@@ -114,6 +126,8 @@ function ProdutosPage() {
           ))}
         </ul>
       )}
+        </TabsContent>
+      </Tabs>
 
       <Dialog open={!!editando} onOpenChange={(aberto) => !aberto && setEditando(null)}>
         <DialogContent className="max-h-[90vh] overflow-y-auto">

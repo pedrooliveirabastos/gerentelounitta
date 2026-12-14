@@ -1,3 +1,4 @@
+import { DOCES_POR_RECEITA_PADRAO, PRAZOS_PADRAO, type Prazos } from "./catalogo";
 import type { Pedido } from "./queries";
 
 export type Etapa =
@@ -94,11 +95,14 @@ function addDays(iso: string, days: number): string {
   return `${y}-${m}-${day}`;
 }
 
-function descreveRecheio(recheios: string[] | null | undefined, tamanho: "BENTO" | "P" | "M" | "G"): string {
+function descreveRecheio(
+  recheios: string[] | null | undefined,
+  totalReceitas: number,
+  ehAdicional: (recheio: string) => boolean,
+): string {
   const lista = recheios ?? [];
-  const base = lista.filter((r) => !isAdicional(r));
-  const adicionais = lista.filter((r) => isAdicional(r));
-  const totalReceitas = receitasPorTamanho(tamanho);
+  const base = lista.filter((r) => !ehAdicional(r));
+  const adicionais = lista.filter((r) => ehAdicional(r));
   const fmtRec = (n: number) => (Number.isInteger(n) ? String(n) : n.toString().replace(".", ","));
   let txt = "";
   if (base.length === 0) {
@@ -128,7 +132,7 @@ type ItemDoceParsed = { sabor: string; quantidade: number };
 function parseSaborDoces(saborDoces: string | null | undefined, quantidade: number | null | undefined): ItemDoceParsed[] {
   const s = (saborDoces ?? "").trim();
   if (!s) return [];
-  const parts = s.split(/\s*[,+]\s*|\s+e\s+/i).map((p) => p.trim()).filter(Boolean);
+  const parts = s.split(/\s*[,+]\s*|\s+e\s+(?=\d)/i).map((p) => p.trim()).filter(Boolean);
   const out: ItemDoceParsed[] = [];
   for (const part of parts) {
     const m = part.match(/^(\d+)\s*x?\s+(.+)$/i);
@@ -159,8 +163,13 @@ function docesDoCombo(tamanho: "BENTO" | "P" | "M" | "G" | null): ItemDoceParsed
 
 
 
-function fmtReceitasDoce(qtd: number): string {
-  const rec = qtd / 20;
+/** Dia da etapa, pelos prazos guardados no pedido (ou os de antes do cadastro). */
+function dataDaEtapa(p: Pedido, etapa: keyof Prazos): string {
+  return addDays(p.data_entrega, -(p.regras?.prazos?.[etapa] ?? PRAZOS_PADRAO[etapa]));
+}
+
+function fmtReceitasDoce(receitas: number): string {
+  const rec = Math.round(receitas * 100) / 100;
   if (rec === 0) return "";
   if (Number.isInteger(rec)) return `${rec} receita${rec > 1 ? "s" : ""}`;
   return `${rec.toFixed(2).replace(/\.?0+$/, "").replace(".", ",")} receita${rec > 1 ? "s" : ""}`;
@@ -181,54 +190,56 @@ export function gerarTarefas(pedidos: Pedido[]): Tarefa[] {
     const tipo = (p.tipo_produto ?? "").toLowerCase().replace(/\s*\+\s*/g, "_").replace(/\s+/g, "_");
     const ehBolo = tipo === "bolo" || tipo === "combo" || tipo === "bolo_doces";
     if (!ehBolo) continue;
-    const tamanho = normalizaTamanhoBolo(p.tamanho, tipo);
-    if (!tamanho) continue;
+    // Pedidos anteriores ao cadastro editável não têm `regras`: valem as antigas.
+    const regras = p.regras;
+    const padrao = normalizaTamanhoBolo(p.tamanho, tipo);
+    const tamanho = regras?.tamanho ?? padrao;
+    const receitas = regras?.receitas ?? (padrao ? receitasPorTamanho(padrao) : null);
+    if (!tamanho || receitas === null) continue;
+    const adicionais = regras?.adicionais;
+    const ehAdicional = adicionais ? (r: string) => adicionais.includes(r) : isAdicional;
     const cliente = p.nome_cliente;
     const massa = p.massa ?? "";
     const dEntrega = p.data_entrega;
     const recheios = [...(p.recheios ?? [])].sort().join(",");
     const chave = (etapa: Etapa, ...conteudo: string[]) => `${etapa}:${p.id}|${[dEntrega, tamanho, ...conteudo].join("|")}`;
 
-    // Massa — D-3
     tarefas.push({
       id: `massa:${p.id}`,
       chave: chave("massa", massa),
       etapa: "massa",
-      data: addDays(dEntrega, -3),
+      data: dataDaEtapa(p, "massa"),
       titulo: `Massa ${tamanho}${massa ? " " + massa : ""}`,
       cliente,
       pedido_id: p.id,
     });
 
-    // Recheio — D-3
     tarefas.push({
       id: `recheio:${p.id}`,
-      chave: chave("recheio", String(receitasPorTamanho(tamanho)), recheios),
+      chave: chave("recheio", String(receitas), recheios),
       etapa: "recheio",
-      data: addDays(dEntrega, -3),
+      data: dataDaEtapa(p, "recheio"),
       titulo: `Recheio bolo ${tamanho}`,
-      descricao: descreveRecheio(p.recheios, tamanho),
+      descricao: descreveRecheio(p.recheios, receitas, ehAdicional),
       cliente,
       pedido_id: p.id,
     });
 
-    // Montagem — D-2
     tarefas.push({
       id: `montagem:${p.id}`,
       chave: chave("montagem", massa, recheios),
       etapa: "montagem",
-      data: addDays(dEntrega, -2),
+      data: dataDaEtapa(p, "montagem"),
       titulo: `Montar bolo ${tamanho}`,
       cliente,
       pedido_id: p.id,
     });
 
-    // Finalização — D-1
     tarefas.push({
       id: `finalizacao:${p.id}`,
       chave: chave("finalizacao", massa, recheios),
       etapa: "finalizacao",
-      data: addDays(dEntrega, -1),
+      data: dataDaEtapa(p, "finalizacao"),
       titulo: `Decorar bolo ${tamanho}`,
       cliente,
       pedido_id: p.id,
@@ -242,6 +253,8 @@ export function gerarTarefas(pedidos: Pedido[]): Tarefa[] {
     data: string;
     sabor: string;
     total: number;
+    /** Soma por pedido, porque o rendimento da receita pode mudar entre eles. */
+    receitas: number;
     origens: Origem[];
   };
   const mapa = new Map<string, Acc>();
@@ -252,27 +265,24 @@ export function gerarTarefas(pedidos: Pedido[]): Tarefa[] {
     if (!temDoces) continue;
     let itens: ItemDoceParsed[];
     if (tipo === "combo") {
-      const tam = normalizaTamanhoBolo(p.tamanho, tipo);
-      itens = docesDoCombo(tam);
+      itens = p.regras?.doces ?? docesDoCombo(normalizaTamanhoBolo(p.tamanho, tipo));
     } else {
       itens = parseSaborDoces(p.sabor_doces, p.quantidade);
     }
     if (itens.length === 0) continue;
     const dEntrega = p.data_entrega;
-    const dataFazer = addDays(dEntrega, -2);
-    const dataEnrolar = addDays(dEntrega, -1);
+    const porReceita = p.regras?.docesPorReceita ?? DOCES_POR_RECEITA_PADRAO;
 
     for (const item of itens) {
       if (!item.quantidade) continue;
       const sabor = nomeDoce(item.sabor);
-      for (const [etapa, data] of [
-        ["doce_fazer", dataFazer],
-        ["doce_enrolar", dataEnrolar],
-      ] as const) {
+      for (const etapa of ["doce_fazer", "doce_enrolar"] as const) {
+        const data = dataDaEtapa(p, etapa);
         const key = `${etapa}|${data}|${sabor.toLowerCase()}`;
-        const acc = mapa.get(key) ?? { etapa, data, sabor, total: 0, origens: [] };
+        const acc = mapa.get(key) ?? { etapa, data, sabor, total: 0, receitas: 0, origens: [] };
         mapa.set(key, acc);
         acc.total += item.quantidade;
+        acc.receitas += item.quantidade / porReceita;
         // Uma origem por pedido, mesmo que o sabor apareça duas vezes nele.
         let origem = acc.origens.find((o) => o.pedido_id === p.id);
         if (!origem) {
@@ -289,7 +299,7 @@ export function gerarTarefas(pedidos: Pedido[]): Tarefa[] {
 
   for (const acc of mapa.values()) {
     const verbo = acc.etapa === "doce_fazer" ? "Fazer" : "Enrolar";
-    const receitas = acc.etapa === "doce_fazer" ? fmtReceitasDoce(acc.total) : "";
+    const receitas = acc.etapa === "doce_fazer" ? fmtReceitasDoce(acc.receitas) : "";
     tarefas.push({
       id: `${acc.etapa}:${acc.data}:${acc.sabor.toLowerCase()}`,
       etapa: acc.etapa,

@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./auth-context";
 import { acharProduto } from "./produtos";
+import { CATALOGO_PADRAO, type Catalogo, type RegrasPedido } from "./catalogo";
 import { marcacoesRenomeadas } from "./todo";
 
 export interface Cliente {
@@ -59,6 +60,7 @@ export interface Pedido {
   observacoes_adicionais: string | null;
   produto_outro: string | null;
   etapas: PassoProducao[] | null;
+  regras: RegrasPedido | null;
   created_at: string;
   updated_at: string;
 
@@ -259,6 +261,36 @@ export function useEditarProduto() {
         qc.invalidateQueries({ queryKey: [key] });
       }
     },
+  });
+}
+
+// ============ CATÁLOGO (Bolo, Doce, Combo) ============
+
+export function useCatalogo() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["catalogo", user?.id],
+    enabled: !!user,
+    queryFn: async (): Promise<Catalogo> => {
+      const { data, error } = await supabase.from("catalogo").select("dados").maybeSingle();
+      if (error) throw error;
+      return { ...CATALOGO_PADRAO, ...((data?.dados ?? {}) as Partial<Catalogo>) };
+    },
+  });
+}
+
+export function useSalvarCatalogo() {
+  const qc = useQueryClient();
+  const { user } = useAuth();
+  return useMutation({
+    mutationFn: async (dados: Catalogo) => {
+      if (!user) throw new Error("Não autenticado");
+      const { error } = await supabase
+        .from("catalogo")
+        .upsert({ user_id: user.id, dados }, { onConflict: "user_id" });
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["catalogo"] }),
   });
 }
 
